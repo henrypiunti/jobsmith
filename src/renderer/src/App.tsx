@@ -5,12 +5,17 @@ export default function App() {
   const { electron, chrome, node } = window.api.versions
 
   return (
-    <main className="app">
-      <h1>MVP Vagas</h1>
-      <p>Electron + React + TypeScript funcionando 🚀</p>
-      <button onClick={async () => setReply(await window.api.ping())}>Testar IPC</button>
+    <main className="flex min-h-screen flex-col items-center gap-3 p-12">
+      <h1 className="text-3xl font-bold">MVP Vagas</h1>
+      <p>Electron + React + TypeScript + Tailwind funcionando 🚀</p>
+      <button
+        className="rounded-md bg-primary px-4 py-2 text-primary-foreground hover:bg-primary/90"
+        onClick={async () => setReply(await window.api.ping())}
+      >
+        Testar IPC
+      </button>
       {reply && <p>Resposta do processo main: {reply}</p>}
-      <small>
+      <small className="text-muted-foreground">
         Electron {electron} · Chrome {chrome} · Node {node}
       </small>
     </main>
