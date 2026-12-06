@@ -1,0 +1,73 @@
+# MVP Vagas
+
+> Fonte única de instruções para assistentes de IA (Claude, Gemini, Codex, Cursor...). `CLAUDE.md` e `GEMINI.md` apenas importam este arquivo: **edite somente aqui.**
+
+App desktop de vagas feito com **Electron + React 19 + TypeScript**, usando electron-vite.
+
+## Regras de trabalho
+
+- **Não crie telas, componentes nem instale dependências sem pedido explícito.** Proponha e pergunte antes.
+- Fase atual: **só o front-end**. O backend será integrado depois. Os dados das telas devem passar por uma camada isolada (`src/renderer/src/services/`) com dados fictícios (mock), para depois trocar pelo backend sem mexer nas telas.
+- Textos da interface em **português (pt-BR)**.
+
+## Commits
+
+- Siga **Conventional Commits**: `tipo(escopo opcional): descrição`, com a descrição em português, no imperativo e em minúsculas. Exemplos: `feat: adiciona tela de login`, `fix(auth): corrige validação de e-mail`.
+- Tipos: `feat`, `fix`, `style`, `refactor`, `perf`, `test`, `docs`, `build`, `ci`, `chore`.
+- **Commits pequenos e separados por assunto**: um commit por mudança lógica.
+- **Nunca adicione `Co-Authored-By`** nem qualquer outra linha de coautoria ou assinatura de IA na mensagem do commit ou do PR.
+- Só faça commit ou push quando for pedido.
+
+## Estrutura
+
+```
+src/main/       processo principal do Electron (janelas, IPC)
+src/preload/    ponte segura main ↔ renderer (`window.api`, tipada em index.d.ts)
+src/renderer/   app React
+  src/components/ui/   componentes shadcn (gerados pelo CLI)
+  src/lib/utils.ts     helper cn()
+  src/index.css        tema (variáveis de cor, fonte, raio)
+```
+
+Alias `@/` → `src/renderer/src`.
+
+## Comandos
+
+- `npm run dev`: desenvolvimento com atualização automática da tela
+- `npm run build`: typecheck + build em `out/`
+- `npm run typecheck`: só a checagem do TypeScript
+- `npx shadcn@latest add <componente>`: adiciona um componente shadcn
+
+## Padrão de design (obrigatório)
+
+Estilo **moderno e minimalista**. Toda tela ou componente novo deve seguir:
+
+### Base
+- **Tailwind CSS v4 + shadcn/ui** (estilo new-york). Use os componentes shadcn antes de criar algo do zero. Não adicione outras bibliotecas de UI nem CSS avulso.
+- **Use sempre os tokens do tema** (`bg-background`, `text-foreground`, `bg-primary`, `text-muted-foreground`, `border-border`, `bg-card`...). **Nunca use cores fixas** (`bg-indigo-600`, `#4F46E5`, `text-gray-500`). As cores são definidas só em `src/renderer/src/index.css`.
+- Modo claro e escuro já existem no tema (classe `dark`). Usando os tokens, os dois funcionam automaticamente.
+
+### Cores
+- Interface em **tons neutros** (branco, cinzas, quase preto).
+- **Índigo (`primary`, #4F46E5) é a única cor de destaque**, usada com moderação: ação principal, links, item ativo, foco.
+- `destructive` só para ações destrutivas e erros. Não crie novas cores de destaque.
+
+### Tipografia
+- Fonte **Inter** (local, `font-sans`, já aplicada no body).
+- Hierarquia por **tamanho e peso**, não por cor: títulos `font-semibold tracking-tight`; texto secundário `text-sm text-muted-foreground`.
+- Evite `font-bold` e `font-black`. Prefira `font-medium` / `font-semibold`.
+
+### Layout e espaçamento
+- **Muito espaço em branco.** Use espaçamentos generosos e consistentes (escala do Tailwind: `gap-4`, `gap-6`, `p-6`, `p-8`).
+- Conteúdo com largura máxima (ex.: `max-w-6xl mx-auto`) e alinhamento consistente.
+- Cantos arredondados pelos tokens de raio (`rounded-md`, `rounded-lg`, `rounded-xl`). O raio base é 0.75rem.
+
+### Superfícies e detalhes
+- Separe áreas com **bordas finas (`border`)** ou leve contraste de fundo (`bg-muted`), não com sombras fortes. No máximo `shadow-sm`.
+- Sem gradientes, sem excesso de ícones ou decoração. Ícones só da **lucide-react**, pequenos (`size-4`) e com função clara.
+- Animações discretas e curtas (transições de hover e foco). Nada chamativo.
+- Um botão de ação principal (`primary`) por área. As demais ações em `variant="outline"`, `"ghost"` ou `"secondary"`.
+
+### Acessibilidade
+- Contraste adequado (os tokens já garantem). Todo elemento interativo com foco visível (`ring`).
+- Botões só com ícone precisam de `aria-label`.
