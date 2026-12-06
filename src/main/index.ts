@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, ipcMain } from 'electron'
+import { app, BrowserWindow, ipcMain, nativeTheme } from 'electron'
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -22,6 +22,11 @@ function createWindow(): void {
 
 app.whenReady().then(() => {
   ipcMain.handle('ping', () => 'pong')
+  ipcMain.handle('theme:set', (_event, theme: unknown) => {
+    if (theme === 'light' || theme === 'dark' || theme === 'system') {
+      nativeTheme.themeSource = theme
+    }
+  })
 
   createWindow()
 

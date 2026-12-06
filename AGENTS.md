@@ -25,6 +25,8 @@ src/main/       processo principal do Electron (janelas, IPC)
 src/preload/    ponte segura main ↔ renderer (`window.api`, tipada em index.d.ts)
 src/renderer/   app React
   src/components/ui/   componentes shadcn (gerados pelo CLI)
+  src/components/theme-provider.tsx  tema claro/escuro/sistema (useTheme)
+  src/components/theme-toggle.tsx    botão de troca de tema
   src/lib/utils.ts     helper cn()
   src/index.css        tema (variáveis de cor, fonte, raio)
 ```
@@ -45,7 +47,7 @@ Estilo **moderno e minimalista**. Toda tela ou componente novo deve seguir:
 ### Base
 - **Tailwind CSS v4 + shadcn/ui** (estilo new-york). Use os componentes shadcn antes de criar algo do zero. Não adicione outras bibliotecas de UI nem CSS avulso.
 - **Use sempre os tokens do tema** (`bg-background`, `text-foreground`, `bg-primary`, `text-muted-foreground`, `border-border`, `bg-card`...). **Nunca use cores fixas** (`bg-indigo-600`, `#4F46E5`, `text-gray-500`). As cores são definidas só em `src/renderer/src/index.css`.
-- Modo claro e escuro já existem no tema (classe `dark`). Usando os tokens, os dois funcionam automaticamente.
+- Modo claro, escuro e sistema: controlado pelo `ThemeProvider` (classe `dark` no `<html>`, escolha salva no localStorage). **Toda tela deve funcionar nos dois modos**; usando os tokens isso é automático. Telas principais devem ter acesso ao `<ThemeToggle />`.
 
 ### Cores
 - Interface em **tons neutros** (branco, cinzas, quase preto).
