@@ -1,25 +1,37 @@
 import { useState } from 'react'
+import { AppSidebar, NAV_ITEMS, type Page } from '@/components/app-sidebar'
 import { ThemeToggle } from '@/components/theme-toggle'
+import { Separator } from '@/components/ui/separator'
+import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 
 export default function App() {
-  const [reply, setReply] = useState<string>()
-  const { electron, chrome, node } = window.api.versions
+  const [page, setPage] = useState<Page>('vagas')
+
+  const current = NAV_ITEMS.find((item) => item.page === page)!
+  const Icon = current.icon
 
   return (
-    <main className="relative flex min-h-screen flex-col items-center gap-3 p-12">
-      <ThemeToggle className="absolute top-4 right-4" />
-      <h1 className="text-3xl font-semibold tracking-tight">MVP Vagas</h1>
-      <p>Electron + React + TypeScript + Tailwind funcionando</p>
-      <button
-        className="rounded-md bg-primary px-4 py-2 text-primary-foreground hover:bg-primary/90"
-        onClick={async () => setReply(await window.api.ping())}
-      >
-        Testar IPC
-      </button>
-      {reply && <p>Resposta do processo main: {reply}</p>}
-      <small className="text-muted-foreground">
-        Electron {electron} · Chrome {chrome} · Node {node}
-      </small>
-    </main>
+    <SidebarProvider>
+      <AppSidebar page={page} onNavigate={setPage} />
+      <SidebarInset>
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
+          <SidebarTrigger className="-ml-1" />
+          <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
+          <h1 className="text-sm font-medium">{current.label}</h1>
+          <ThemeToggle className="ml-auto" />
+        </header>
+
+        {/* Conteúdo provisório até cada tela ser criada */}
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
+          <div className="flex size-11 items-center justify-center rounded-xl bg-muted">
+            <Icon className="size-5 text-muted-foreground" />
+          </div>
+          <div className="space-y-1">
+            <h2 className="text-lg font-semibold tracking-tight">{current.label}</h2>
+            <p className="text-sm text-muted-foreground">Esta tela ainda será criada.</p>
+          </div>
+        </div>
+      </SidebarInset>
+    </SidebarProvider>
   )
 }

@@ -27,6 +27,7 @@ src/renderer/   app React
   src/components/ui/   componentes shadcn (gerados pelo CLI)
   src/components/theme-provider.tsx  tema claro/escuro/sistema (useTheme)
   src/components/theme-toggle.tsx    botão de troca de tema
+  src/components/app-sidebar.tsx     sidebar de navegação (abas e tipo `Page`)
   src/lib/utils.ts     helper cn()
   src/index.css        tema (variáveis de cor, fonte, raio)
 ```
