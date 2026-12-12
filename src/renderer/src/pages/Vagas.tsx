@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
-import { Briefcase, EyeOff } from 'lucide-react'
+import { Briefcase, EyeOff, Globe } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -26,7 +26,11 @@ import {
 
 const PAGE_SIZE = 10
 
-export default function Vagas() {
+interface VagasProps {
+  onAbrirNavegador: () => void
+}
+
+export default function Vagas({ onAbrirNavegador }: VagasProps) {
   const [page, setPage] = useState(1)
   const [dados, setDados] = useState<PaginaVagas | null>(null)
   const [carregando, setCarregando] = useState(true)
@@ -123,11 +127,17 @@ export default function Vagas() {
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6 p-8">
-      <p className="text-sm text-muted-foreground">
-        {carregando
-          ? 'Carregando vagas...'
-          : `${total} ${total === 1 ? 'vaga encontrada' : 'vagas encontradas'} · mais recentes primeiro`}
-      </p>
+      <div className="flex items-center justify-between gap-4">
+        <p className="text-sm text-muted-foreground">
+          {carregando
+            ? 'Carregando vagas...'
+            : `${total} ${total === 1 ? 'vaga encontrada' : 'vagas encontradas'} · mais recentes primeiro`}
+        </p>
+        <Button variant="outline" size="sm" onClick={onAbrirNavegador}>
+          <Globe />
+          Abrir navegador integrado
+        </Button>
+      </div>
 
       {ultimaPulada && (
         <div

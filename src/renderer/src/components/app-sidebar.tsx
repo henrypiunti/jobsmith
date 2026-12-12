@@ -17,7 +17,8 @@ import {
 } from '@/components/ui/sidebar'
 import { cn } from '@/lib/utils'
 
-export type Page = 'vagas' | 'selecionadas' | 'perfil' | 'agentes' | 'configuracoes'
+// 'navegador' não aparece na sidebar: é aberto pelo botão da tela de Vagas
+export type Page = 'vagas' | 'selecionadas' | 'perfil' | 'agentes' | 'configuracoes' | 'navegador'
 
 interface NavItem {
   page: Page

@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, ipcMain, nativeTheme } from 'electron'
+import { criarNavegador, registrarIpcNavegador } from './navegador'
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -12,6 +13,8 @@ function createWindow(): void {
     }
   })
 
+  criarNavegador(win)
+
   // Em dev, carrega o servidor do Vite (hot reload); em produção, o HTML gerado
   if (process.env['ELECTRON_RENDERER_URL']) {
     win.loadURL(process.env['ELECTRON_RENDERER_URL'])
@@ -22,6 +25,7 @@ function createWindow(): void {
 
 app.whenReady().then(() => {
   ipcMain.handle('ping', () => 'pong')
+  registrarIpcNavegador()
   ipcMain.handle('theme:set', (_event, theme: unknown) => {
     if (theme === 'light' || theme === 'dark' || theme === 'system') {
       nativeTheme.themeSource = theme

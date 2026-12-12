@@ -1,15 +1,20 @@
 import { useState } from 'react'
+import { Globe } from 'lucide-react'
 import { AppSidebar, NAV_ITEMS, type Page } from '@/components/app-sidebar'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { Separator } from '@/components/ui/separator'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import Agentes from '@/pages/Agentes'
+import Navegador from '@/pages/Navegador'
 import Vagas from '@/pages/Vagas'
+
+// Telas fora da sidebar
+const NAVEGADOR = { page: 'navegador' as const, label: 'Navegador integrado', icon: Globe }
 
 export default function App() {
   const [page, setPage] = useState<Page>('vagas')
 
-  const current = NAV_ITEMS.find((item) => item.page === page)!
+  const current = page === 'navegador' ? NAVEGADOR : NAV_ITEMS.find((item) => item.page === page)!
   const Icon = current.icon
 
   return (
@@ -24,7 +29,9 @@ export default function App() {
         </header>
 
         {page === 'vagas' ? (
-          <Vagas />
+          <Vagas onAbrirNavegador={() => setPage('navegador')} />
+        ) : page === 'navegador' ? (
+          <Navegador onFechar={() => setPage('vagas')} />
         ) : page === 'agentes' ? (
           <Agentes />
         ) : (
