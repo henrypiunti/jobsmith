@@ -1,4 +1,5 @@
-import { Bookmark, Briefcase, Settings, User as UserIcon, type LucideIcon } from 'lucide-react'
+import { useState } from 'react'
+import { Bookmark, Bot, Briefcase, ChevronRight, Settings, User as UserIcon, type LucideIcon } from 'lucide-react'
 import {
   Sidebar,
   SidebarContent,
@@ -8,16 +9,22 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   SidebarRail,
   SidebarSeparator
 } from '@/components/ui/sidebar'
+import { cn } from '@/lib/utils'
 
-export type Page = 'vagas' | 'selecionadas' | 'perfil' | 'configuracoes'
+export type Page = 'vagas' | 'selecionadas' | 'perfil' | 'agentes' | 'configuracoes'
 
 interface NavItem {
   page: Page
   label: string
   icon: LucideIcon
+  /** Sub-itens exibidos dentro do item, na sidebar */
+  children?: NavItem[]
 }
 
 const mainNav: NavItem[] = [
@@ -27,10 +34,19 @@ const mainNav: NavItem[] = [
 
 const accountNav: NavItem[] = [
   { page: 'perfil', label: 'Perfil', icon: UserIcon },
-  { page: 'configuracoes', label: 'Configurações', icon: Settings }
+  {
+    page: 'configuracoes',
+    label: 'Configurações',
+    icon: Settings,
+    children: [{ page: 'agentes', label: 'Agentes', icon: Bot }]
+  }
 ]
 
-export const NAV_ITEMS = [...mainNav, ...accountNav]
+// Lista plana (inclui sub-itens) para achar o título e o ícone da página atual
+export const NAV_ITEMS = [...mainNav, ...accountNav].flatMap((item) => [
+  item,
+  ...(item.children ?? [])
+])
 
 interface AppSidebarProps {
   page: Page
@@ -38,21 +54,62 @@ interface AppSidebarProps {
 }
 
 export function AppSidebar({ page, onNavigate }: AppSidebarProps) {
+  // Grupos com sub-itens abertos manualmente; o grupo da página atual fica sempre aberto
+  const [openGroups, setOpenGroups] = useState<Page[]>([])
+
+  const toggleGroup = (group: Page) =>
+    setOpenGroups((current) =>
+      current.includes(group) ? current.filter((g) => g !== group) : [...current, group]
+    )
+
   const renderItems = (items: NavItem[]) => (
     <SidebarMenu>
-      {items.map(({ page: itemPage, label, icon: Icon }) => (
-        <SidebarMenuItem key={itemPage}>
-          <SidebarMenuButton
-            isActive={page === itemPage}
-            tooltip={label}
-            onClick={() => onNavigate(itemPage)}
-            className="data-[active=true]:text-sidebar-primary"
-          >
-            <Icon />
-            <span>{label}</span>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-      ))}
+      {items.map(({ page: itemPage, label, icon: Icon, children }) => {
+        const childActive = children?.some((child) => child.page === page) ?? false
+        const open = childActive || openGroups.includes(itemPage)
+
+        return (
+          <SidebarMenuItem key={itemPage}>
+            <SidebarMenuButton
+              isActive={page === itemPage}
+              tooltip={label}
+              aria-expanded={children ? open : undefined}
+              onClick={() => {
+                onNavigate(itemPage)
+                if (children && !childActive) toggleGroup(itemPage)
+              }}
+              className="data-[active=true]:text-sidebar-primary"
+            >
+              <Icon />
+              <span>{label}</span>
+              {children && (
+                <ChevronRight
+                  className={cn('ml-auto transition-transform duration-200', open && 'rotate-90')}
+                />
+              )}
+            </SidebarMenuButton>
+
+            {children && open && (
+              <SidebarMenuSub>
+                {children.map(({ page: childPage, label: childLabel, icon: ChildIcon }) => (
+                  <SidebarMenuSubItem key={childPage}>
+                    <SidebarMenuSubButton
+                      asChild
+                      isActive={page === childPage}
+                      className="data-[active=true]:text-sidebar-primary"
+                    >
+                      <button type="button" className="w-full" onClick={() => onNavigate(childPage)}>
+                        <ChildIcon />
+                        <span>{childLabel}</span>
+                      </button>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuSubItem>
+                ))}
+              </SidebarMenuSub>
+            )}
+          </SidebarMenuItem>
+        )
+      })}
     </SidebarMenu>
   )
 

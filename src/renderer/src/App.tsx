@@ -3,6 +3,7 @@ import { AppSidebar, NAV_ITEMS, type Page } from '@/components/app-sidebar'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { Separator } from '@/components/ui/separator'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
+import Agentes from '@/pages/Agentes'
 import Vagas from '@/pages/Vagas'
 
 export default function App() {
@@ -24,6 +25,8 @@ export default function App() {
 
         {page === 'vagas' ? (
           <Vagas />
+        ) : page === 'agentes' ? (
+          <Agentes />
         ) : (
           /* Conteúdo provisório até cada tela ser criada */
           <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">

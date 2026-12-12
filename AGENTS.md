@@ -69,6 +69,7 @@ Estilo **moderno e minimalista**. Toda tela ou componente novo deve seguir:
 ### Superfícies e detalhes
 - Separe áreas com **bordas finas (`border`)** ou leve contraste de fundo (`bg-muted`), não com sombras fortes. No máximo `shadow-sm`.
 - Sem gradientes, sem excesso de ícones ou decoração. Ícones só da **lucide-react**, pequenos (`size-4`) e com função clara.
+- **Exceção: logos de marca** (ex.: Claude) ficam em `src/components/logos/`, como SVG oficial e na cor oficial da marca. Use só para identificar a marca, nunca como ícone de ação.
 - Animações discretas e curtas (transições de hover e foco). Nada chamativo.
 - Um botão de ação principal (`primary`) por área. As demais ações em `variant="outline"`, `"ghost"` ou `"secondary"`.
 
