@@ -13,8 +13,9 @@ App desktop que centraliza vagas, feito com **Electron + React 19 + TypeScript**
 ## Regras de trabalho
 
 - **Não crie telas, componentes nem instale dependências sem pedido explícito.** Proponha e pergunte antes.
-- Fase atual: **só o front-end**. O backend será integrado depois. Os dados das telas devem passar por uma camada isolada (`src/renderer/src/services/`) com dados fictícios (mock), para depois trocar pelo backend sem mexer nas telas.
+- Fase atual: **só o front-end**. O backend será integrado depois. Os dados das telas devem passar por uma camada isolada (`src/renderer/src/services/`), para depois trocar a origem dos dados sem mexer nas telas. **Não simule nada**: sem dados fictícios (mock) e sem atrasos artificiais.
 - Textos da interface em **português (pt-BR)**.
+- **Banco de dados (SQLite) em inglês**: nomes de tabelas, colunas e valores guardados (ex.: `status = 'interested'`). Todo o resto do código fica em português; a conversão entre os dois é feita nos módulos de `src/main/` que acessam o banco.
 
 ## Commits
 
@@ -27,8 +28,9 @@ App desktop que centraliza vagas, feito com **Electron + React 19 + TypeScript**
 ## Estrutura
 
 ```
-src/main/       processo principal do Electron (janelas, IPC)
+src/main/       processo principal do Electron (janelas, IPC, banco SQLite em banco.ts)
 src/preload/    ponte segura main ↔ renderer (`window.api`, tipada em index.d.ts)
+src/shared/     tipos compartilhados entre main, preload e renderer (só tipos)
 src/renderer/   app React
   src/components/ui/   componentes shadcn (gerados pelo CLI)
   src/components/theme-provider.tsx  tema claro/escuro/sistema (useTheme)
