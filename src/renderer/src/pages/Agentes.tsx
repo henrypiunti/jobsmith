@@ -53,7 +53,7 @@ export default function Agentes() {
 
       <div className="max-w-sm space-y-2">
         <Label htmlFor="agente-padrao">Agente padrão</Label>
-        <Select value={agentePadrao} onValueChange={alterarAgentePadrao} disabled={carregando}>
+        <Select value={agentePadrao ?? ''} onValueChange={alterarAgentePadrao} disabled={carregando}>
           <SelectTrigger id="agente-padrao" className="w-full">
             <SelectValue placeholder={carregando ? 'Carregando...' : 'Selecione um agente'} />
           </SelectTrigger>
