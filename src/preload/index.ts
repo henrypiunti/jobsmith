@@ -8,6 +8,15 @@ export interface EstadoNavegador {
   carregando: boolean
 }
 
+export interface Curriculo {
+  /** Nome do arquivo dentro da pasta (serve de id) */
+  nome: string
+  /** Tamanho em bytes */
+  tamanho: number
+  /** Data da última alteração, em milissegundos */
+  modificadoEm: number
+}
+
 export interface LimitesNavegador {
   x: number
   y: number
@@ -40,8 +49,21 @@ const navegador = {
   }
 }
 
+// Currículos na pasta local ~/Documentos/Jobsmith/curriculos (ver src/main/curriculos.ts).
+// As funções que alteram a lista devolvem a lista atualizada, já na ordem salva.
+const curriculos = {
+  pasta: (): Promise<string> => ipcRenderer.invoke('curriculos:pasta'),
+  listar: (): Promise<Curriculo[]> => ipcRenderer.invoke('curriculos:listar'),
+  importar: (): Promise<Curriculo[]> => ipcRenderer.invoke('curriculos:importar'),
+  reordenar: (nomes: string[]): Promise<Curriculo[]> =>
+    ipcRenderer.invoke('curriculos:reordenar', nomes),
+  remover: (nome: string): Promise<Curriculo[]> => ipcRenderer.invoke('curriculos:remover', nome),
+  abrirPasta: (): Promise<void> => ipcRenderer.invoke('curriculos:abrir-pasta')
+}
+
 const api = {
   navegador,
+  curriculos,
   ping: (): Promise<string> => ipcRenderer.invoke('ping'),
   setTheme: (theme: 'light' | 'dark' | 'system'): Promise<void> =>
     ipcRenderer.invoke('theme:set', theme),

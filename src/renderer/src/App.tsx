@@ -6,6 +6,7 @@ import { Separator } from '@/components/ui/separator'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import Agentes from '@/pages/Agentes'
 import Navegador from '@/pages/Navegador'
+import Perfil from '@/pages/Perfil'
 import Vagas from '@/pages/Vagas'
 
 // Telas fora da sidebar
@@ -37,6 +38,8 @@ export default function App() {
           />
         ) : page === 'agentes' ? (
           <Agentes />
+        ) : page === 'perfil' ? (
+          <Perfil />
         ) : (
           /* Conteúdo provisório até cada tela ser criada */
           <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">

@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, ipcMain, Menu, nativeTheme, shell } from 'electron'
 import icon from '../../resources/icon.png?asset'
+import { registrarIpcCurriculos } from './curriculos'
 import { criarNavegador, registrarIpcNavegador } from './navegador'
 
 function createWindow(): void {
@@ -60,6 +61,7 @@ app.whenReady().then(() => {
   configurarMenu()
   ipcMain.handle('ping', () => 'pong')
   registrarIpcNavegador()
+  registrarIpcCurriculos()
   ipcMain.handle('theme:set', (_event, theme: unknown) => {
     if (theme === 'light' || theme === 'dark' || theme === 'system') {
       nativeTheme.themeSource = theme
