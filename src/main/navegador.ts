@@ -13,6 +13,8 @@ const ehHttp = (url: string): boolean => /^https?:\/\//i.test(url)
 class Navegador {
   private view: WebContentsView | null = null
   private visivel = false
+  // Muda a cada mostrar/ocultar: um congelar que terminar depois disso é descartado
+  private geracao = 0
 
   constructor(private readonly win: BrowserWindow) {
     win.on('closed', () => this.view?.webContents.close())
@@ -71,6 +73,7 @@ class Navegador {
   }
 
   mostrar(limites: Rectangle): void {
+    this.geracao++
     const view = this.obterView()
     view.setBounds(limites)
     if (!this.visivel) {
@@ -79,7 +82,19 @@ class Navegador {
     }
   }
 
+  // Menus e dicas do React não aparecem por cima da página nativa. Enquanto um estiver
+  // aberto, a tela mostra uma foto da página (mesma aparência) e a página real sai.
+  async congelar(): Promise<string | null> {
+    if (!this.view || !this.visivel) return null
+    const geracao = ++this.geracao
+    const foto = await this.view.webContents.capturePage()
+    if (geracao !== this.geracao) return null // a tela pediu para mostrar no meio do caminho
+    this.ocultar()
+    return foto.toDataURL()
+  }
+
   ocultar(): void {
+    this.geracao++
     if (this.view && this.visivel) this.win.contentView.removeChildView(this.view)
     this.visivel = false
   }
@@ -144,6 +159,7 @@ export function registrarIpcNavegador(): void {
     if (r) de(event)?.mostrar(r)
   })
   ipcMain.handle('navegador:ocultar', (event) => de(event)?.ocultar())
+  ipcMain.handle('navegador:congelar', async (event) => (await de(event)?.congelar()) ?? null)
   ipcMain.handle('navegador:limites', (event, limites: unknown) => {
     const r = lerLimites(limites)
     if (r) de(event)?.definirLimites(r)

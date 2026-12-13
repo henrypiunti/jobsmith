@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { ArrowLeft, ArrowRight, ExternalLink, Globe, RotateCw, X } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  ExternalLink,
+  Globe,
+  PanelRightClose,
+  PanelRightOpen,
+  RotateCw,
+  X
+} from 'lucide-react'
+import { PainelNovaVaga } from '@/components/navegador/painel-nova-vaga'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useSidebar } from '@/components/ui/sidebar'
@@ -9,7 +19,12 @@ type EstadoNavegador = Parameters<Parameters<Window['api']['navegador']['aoMudar
 
 interface NavegadorProps {
   onFechar: () => void
+  onVerSelecionadas: () => void
 }
+
+// Menus, dicas e selects do Radix são renderizados direto no <body>, fora do #root
+const overlayAberto = () =>
+  [...document.body.children].some((el) => el.id !== 'root' && el.tagName !== 'SCRIPT')
 
 // Endereço digitado → URL: com esquema, usa direto; parece domínio, completa com https://;
 // senão, pesquisa no Google
@@ -29,11 +44,14 @@ const ESTADO_INICIAL: EstadoNavegador = {
   carregando: false
 }
 
-export default function Navegador({ onFechar }: NavegadorProps) {
+export default function Navegador({ onFechar, onVerSelecionadas }: NavegadorProps) {
   const navegador = window.api.navegador
   const [estado, setEstado] = useState<EstadoNavegador>(ESTADO_INICIAL)
   const [endereco, setEndereco] = useState('')
   const [sites, setSites] = useState<SiteSugerido[]>([])
+  const [painelAberto, setPainelAberto] = useState(true)
+  // Foto da página exibida enquanto um menu está aberto por cima dela
+  const [foto, setFoto] = useState<string | null>(null)
   const areaRef = useRef<HTMLDivElement>(null)
   const { open, setOpen } = useSidebar()
   const sidebarAberta = useRef(open)
@@ -81,9 +99,32 @@ export default function Navegador({ onFechar }: NavegadorProps) {
     observer.observe(area)
     window.addEventListener('resize', atualizar)
 
+    // A página nativa fica por cima de tudo: com um menu aberto, troca pela foto
+    let congelada = false
+    let pedido = 0 // descarta respostas de pedidos anteriores
+    const sincronizar = () => {
+      const deveCongelar = overlayAberto()
+      if (deveCongelar === congelada) return
+      congelada = deveCongelar
+      const atual = ++pedido
+      if (deveCongelar) {
+        navegador.congelar().then((imagem) => {
+          if (atual === pedido && imagem) setFoto(imagem)
+        })
+      } else {
+        navegador.mostrar(limites()).then(() => {
+          if (atual === pedido) setFoto(null)
+        })
+      }
+    }
+    const menus = new MutationObserver(sincronizar)
+    menus.observe(document.body, { childList: true })
+
     return () => {
       observer.disconnect()
+      menus.disconnect()
       window.removeEventListener('resize', atualizar)
+      setFoto(null)
       navegador.ocultar()
     }
   }, [temPagina, navegador])
@@ -148,38 +189,57 @@ export default function Navegador({ onFechar }: NavegadorProps) {
         >
           <ExternalLink />
         </Button>
+        <Button
+          type="button"
+          variant={painelAberto ? 'secondary' : 'ghost'}
+          size="sm"
+          aria-pressed={painelAberto}
+          onClick={() => setPainelAberto((aberto) => !aberto)}
+        >
+          {painelAberto ? <PanelRightClose /> : <PanelRightOpen />}
+          Nova vaga
+        </Button>
         <Button type="button" variant="ghost" size="sm" onClick={onFechar}>
           <X />
           Fechar
         </Button>
       </form>
 
-      {/* Área ocupada pela página real (WebContentsView nativa, posicionada por cima) */}
-      <div ref={areaRef} className="relative min-h-0 flex-1">
-        {!temPagina && (
-          <div className="mx-auto flex h-full max-w-2xl flex-col items-center justify-center gap-6 p-8 text-center">
-            <div className="flex size-11 items-center justify-center rounded-xl bg-muted">
-              <Globe className="size-5 text-muted-foreground" />
+      <div className="flex min-h-0 flex-1">
+        {/* Área ocupada pela página real (WebContentsView nativa, posicionada por cima) */}
+        <div ref={areaRef} className="relative min-h-0 min-w-0 flex-1">
+          {foto && (
+            <img src={foto} alt="" aria-hidden="true" className="absolute inset-0 size-full" />
+          )}
+          {!temPagina && (
+            <div className="mx-auto flex h-full max-w-2xl flex-col items-center justify-center gap-6 p-8 text-center">
+              <div className="flex size-11 items-center justify-center rounded-xl bg-muted">
+                <Globe className="size-5 text-muted-foreground" />
+              </div>
+              <div className="space-y-1">
+                <h2 className="text-lg font-semibold tracking-tight">Navegador integrado</h2>
+                <p className="text-sm text-muted-foreground">
+                  Busque vagas em qualquer site. Digite um endereço acima ou comece por um destes:
+                </p>
+              </div>
+              <div className="flex flex-wrap justify-center gap-2">
+                {sites.map((site) => (
+                  <Button
+                    key={site.url}
+                    variant="outline"
+                    size="sm"
+                    onClick={() => navegador.navegar(site.url)}
+                  >
+                    {site.nome}
+                  </Button>
+                ))}
+              </div>
             </div>
-            <div className="space-y-1">
-              <h2 className="text-lg font-semibold tracking-tight">Navegador integrado</h2>
-              <p className="text-sm text-muted-foreground">
-                Busque vagas em qualquer site. Digite um endereço acima ou comece por um destes:
-              </p>
-            </div>
-            <div className="flex flex-wrap justify-center gap-2">
-              {sites.map((site) => (
-                <Button
-                  key={site.url}
-                  variant="outline"
-                  size="sm"
-                  onClick={() => navegador.navegar(site.url)}
-                >
-                  {site.nome}
-                </Button>
-              ))}
-            </div>
-          </div>
+          )}
+        </div>
+
+        {painelAberto && (
+          <PainelNovaVaga url={temPagina ? estado.url : ''} onVerSelecionadas={onVerSelecionadas} />
         )}
       </div>
     </div>

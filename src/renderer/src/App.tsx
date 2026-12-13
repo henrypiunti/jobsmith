@@ -31,7 +31,10 @@ export default function App() {
         {page === 'vagas' ? (
           <Vagas onAbrirNavegador={() => setPage('navegador')} />
         ) : page === 'navegador' ? (
-          <Navegador onFechar={() => setPage('vagas')} />
+          <Navegador
+            onFechar={() => setPage('vagas')}
+            onVerSelecionadas={() => setPage('selecionadas')}
+          />
         ) : page === 'agentes' ? (
           <Agentes />
         ) : (

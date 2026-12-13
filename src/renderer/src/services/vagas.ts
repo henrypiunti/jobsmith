@@ -213,3 +213,94 @@ export async function removerInteresse(vagaId: string): Promise<void> {
   await delay(400)
   interesses.delete(vagaId)
 }
+
+// ---------------------------------------------------------------------------
+// Vagas criadas manualmente pelo navegador integrado (sites sem API oficial).
+// Só título e empresa são obrigatórios; ao criar, a vaga já entra em Selecionadas.
+
+export interface NovaVaga {
+  titulo: string
+  empresa: string
+  url: string // página da vaga no site de origem
+  cargo?: string
+  cidade?: string
+  estado?: string
+  pais?: string
+  modalidade?: Modalidade
+  salario?: Salario | null
+  descricao?: string
+}
+
+export interface VagaManual extends NovaVaga {
+  id: string
+  origem: 'manual'
+  site: { nome: string; url: string }
+  criadaEm: string // ISO 8601
+}
+
+export class VagaDuplicadaError extends Error {
+  constructor() {
+    super('Você já salvou esta vaga.')
+  }
+}
+
+const vagasManuais: VagaManual[] = []
+
+/** Chave para comparar links: ignora #âncora, parâmetros utm_* e barra final. */
+function chaveUrl(url: string): string {
+  try {
+    const u = new URL(url)
+    u.hash = ''
+    for (const param of [...u.searchParams.keys()]) {
+      if (param.toLowerCase().startsWith('utm_')) u.searchParams.delete(param)
+    }
+    return u.toString().replace(/\/$/, '').toLowerCase()
+  } catch {
+    return url.trim().toLowerCase()
+  }
+}
+
+/** Nome do site a partir do link, ex.: "https://www.linkedin.com/jobs/1" → "linkedin.com" */
+function nomeDoSite(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    return url
+  }
+}
+
+/** Vaga já salva com este link (manual ou da busca), ou null. */
+export async function buscarVagaPorUrl(url: string): Promise<VagaManual | Vaga | null> {
+  const chave = chaveUrl(url)
+  return (
+    vagasManuais.find((vaga) => chaveUrl(vaga.url) === chave) ??
+    VAGAS.find((vaga) => interesses.has(vaga.id) && chaveUrl(vaga.site.url) === chave) ??
+    null
+  )
+}
+
+export async function criarVaga(dados: NovaVaga): Promise<VagaManual> {
+  await delay(400) // simula a latência da rede
+
+  const titulo = dados.titulo.trim()
+  const empresa = dados.empresa.trim()
+  if (!titulo || !empresa) throw new Error('Título e empresa são obrigatórios.')
+  if (await buscarVagaPorUrl(dados.url)) throw new VagaDuplicadaError()
+
+  const vaga: VagaManual = {
+    ...dados,
+    titulo,
+    empresa,
+    id: `manual-${crypto.randomUUID()}`,
+    origem: 'manual',
+    site: { nome: nomeDoSite(dados.url), url: dados.url },
+    criadaEm: new Date().toISOString()
+  }
+  vagasManuais.unshift(vaga)
+  interesses.add(vaga.id) // já aparece em Selecionadas
+  return vaga
+}
+
+export async function listarVagasManuais(): Promise<VagaManual[]> {
+  return [...vagasManuais]
+}

@@ -21,6 +21,8 @@ const navegador = {
   mostrar: (limites: LimitesNavegador): Promise<void> =>
     ipcRenderer.invoke('navegador:mostrar', limites),
   ocultar: (): Promise<void> => ipcRenderer.invoke('navegador:ocultar'),
+  // Esconde a página real e devolve uma foto dela (data URL) para exibir no lugar
+  congelar: (): Promise<string | null> => ipcRenderer.invoke('navegador:congelar'),
   definirLimites: (limites: LimitesNavegador): Promise<void> =>
     ipcRenderer.invoke('navegador:limites', limites),
   navegar: (url: string): Promise<void> => ipcRenderer.invoke('navegador:navegar', url),
