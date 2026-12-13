@@ -11,7 +11,7 @@ import type { Curriculo } from '../preload'
 const EXTENSOES = ['pdf', 'docx', 'md', 'txt']
 const ARQUIVO_ORDEM = '.ordem.json'
 
-function pasta(): string {
+export function pasta(): string {
   return join(app.getPath('documents'), 'Jobsmith', 'curriculos')
 }
 
@@ -46,7 +46,7 @@ async function salvarOrdem(dir: string, nomes: string[]): Promise<void> {
   await writeFile(join(dir, ARQUIVO_ORDEM), JSON.stringify(nomes, null, 2))
 }
 
-async function listar(): Promise<Curriculo[]> {
+export async function listar(): Promise<Curriculo[]> {
   const dir = await garantirPasta()
   const entradas = await readdir(dir, { withFileTypes: true })
   const curriculos = await Promise.all(

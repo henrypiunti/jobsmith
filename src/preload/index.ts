@@ -7,6 +7,7 @@ import type {
   Vaga,
   VagaManual
 } from '../shared/vagas'
+import type { ResultadoAdicionar, ResultadoExtracao, Skill } from '../shared/skills'
 
 export interface EstadoNavegador {
   url: string
@@ -85,10 +86,21 @@ const vagas = {
   listarManuais: (): Promise<VagaManual[]> => ipcRenderer.invoke('vagas:listar-manuais')
 }
 
+// Skills da pessoa no banco SQLite, extraídas do currículo padrão pelo Claude Code ou
+// adicionadas à mão (ver src/main/skills.ts). As funções devolvem a lista atualizada.
+const skills = {
+  listar: (): Promise<Skill[]> => ipcRenderer.invoke('skills:listar'),
+  extrair: (): Promise<ResultadoExtracao> => ipcRenderer.invoke('skills:extrair'),
+  adicionar: (nome: string): Promise<ResultadoAdicionar> =>
+    ipcRenderer.invoke('skills:adicionar', nome),
+  remover: (id: number): Promise<Skill[]> => ipcRenderer.invoke('skills:remover', id)
+}
+
 const api = {
   navegador,
   curriculos,
   vagas,
+  skills,
   setTheme: (theme: 'light' | 'dark' | 'system'): Promise<void> =>
     ipcRenderer.invoke('theme:set', theme)
 }

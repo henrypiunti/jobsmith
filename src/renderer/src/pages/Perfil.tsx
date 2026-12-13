@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Check } from 'lucide-react'
 import { Curriculos } from '@/components/perfil/curriculos'
+import { Skills } from '@/components/perfil/skills'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -27,6 +28,12 @@ export default function Perfil() {
 
       <section>
         <Curriculos />
+      </section>
+
+      <Separator />
+
+      <section>
+        <Skills />
       </section>
     </div>
   )
