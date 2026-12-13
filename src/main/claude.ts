@@ -6,18 +6,29 @@
 // configurações pessoais dela, cada execução ignora as configurações do usuário
 // (--setting-sources project), servidores MCP (--strict-mcp-config) e comandos/skills,
 // e não grava a sessão no histórico (--no-session-persistence).
+//
+// Cada conta do Claude Code é uma pasta de configuração: a padrão é ~/.claude e outras são
+// escolhidas com a variável CLAUDE_CONFIG_DIR. A pessoa escolhe a conta na tela Agentes
+// (salva em configuracoes.json); sem escolha, vale a do ambiente em que o app foi aberto.
 
 import { execFile, spawn, type ChildProcess } from 'node:child_process'
 import { constants } from 'node:fs'
-import { access } from 'node:fs/promises'
+import { access, readdir, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { delimiter, join } from 'node:path'
+import { delimiter, join, resolve, sep } from 'node:path'
+import { BrowserWindow, dialog, ipcMain } from 'electron'
+import type { ContaClaude, EstadoContasClaude, ResultadoConta } from '../shared/claude'
+import { gravarConfiguracao, lerConfiguracoes } from './configuracoes'
 
 const NOMES = process.platform === 'win32' ? ['claude.exe'] : ['claude']
 const TEMPO_LIMITE_PADRAO = 3 * 60 * 1000
 
 /** Erro com mensagem pronta para mostrar na tela */
 export class ErroClaude extends Error {}
+
+const PASTA_PADRAO = join(homedir(), '.claude')
+// Conta do ambiente em que o app foi aberto (usada no modo automático)
+const PASTA_AMBIENTE = resolve(process.env['CLAUDE_CONFIG_DIR'] || PASTA_PADRAO)
 
 let caminhoEmCache: string | undefined
 const processos = new Set<ChildProcess>()
@@ -68,6 +79,143 @@ async function caminhoClaude(): Promise<string> {
   return caminhoEmCache
 }
 
+// ---------------------------------------------------------------------------------------
+// Contas
+
+/**
+ * Variáveis de ambiente para usar a conta da pasta indicada. Para a pasta padrão a variável
+ * é removida (apontá-la para ~/.claude faz o Claude Code procurar o arquivo de configuração
+ * no lugar errado).
+ */
+function ambienteDaConta(pasta: string): NodeJS.ProcessEnv {
+  const env = { ...process.env }
+  // Sem as variáveis de quando o app é aberto por dentro de uma sessão do Claude Code
+  delete env['CLAUDECODE']
+  delete env['CLAUDE_CODE_ENTRYPOINT']
+  if (resolve(pasta) === PASTA_PADRAO) delete env['CLAUDE_CONFIG_DIR']
+  else env['CLAUDE_CONFIG_DIR'] = pasta
+  return env
+}
+
+async function pastaEscolhida(): Promise<string | null> {
+  const { claudeConfigDir } = await lerConfiguracoes()
+  return claudeConfigDir ? resolve(claudeConfigDir) : null
+}
+
+async function pastaEmUso(): Promise<string> {
+  return (await pastaEscolhida()) ?? PASTA_AMBIENTE
+}
+
+function exibicao(pasta: string): string {
+  const casa = homedir()
+  return pasta === casa ? '~' : pasta.startsWith(casa + sep) ? '~' + pasta.slice(casa.length) : pasta
+}
+
+async function ehPasta(caminho: string): Promise<boolean> {
+  try {
+    return (await stat(caminho)).isDirectory()
+  } catch {
+    return false
+  }
+}
+
+/** Consulta o login da pasta com "claude auth status" (não usa a assinatura) */
+async function statusConta(caminhoClaude: string, pasta: string): Promise<ContaClaude> {
+  const conta: ContaClaude = {
+    pasta,
+    pastaExibicao: exibicao(pasta),
+    logado: false,
+    email: null,
+    assinatura: null,
+    metodo: null
+  }
+  // Sai com código 1 quando não há login, mas a resposta em JSON vem do mesmo jeito
+  const saida = await new Promise<string>((resolver) =>
+    execFile(
+      caminhoClaude,
+      ['auth', 'status', '--json'],
+      { env: ambienteDaConta(pasta), timeout: 15000 },
+      (_erro, stdout) => resolver(stdout ?? '')
+    )
+  )
+  try {
+    const dados = JSON.parse(saida)
+    conta.logado = dados.loggedIn === true
+    conta.email = typeof dados.email === 'string' ? dados.email : null
+    conta.assinatura = typeof dados.subscriptionType === 'string' ? dados.subscriptionType : null
+    conta.metodo =
+      typeof dados.authMethod === 'string' && dados.authMethod !== 'none' ? dados.authMethod : null
+  } catch {
+    console.error('[claude] resposta inesperada do auth status em', pasta)
+  }
+  return conta
+}
+
+// Pastas candidatas: a padrão, as ~/.claude-* (ex.: ~/.claude-personal), a do ambiente e a
+// escolhida. Só pastas que existem.
+async function pastasCandidatas(escolhida: string | null): Promise<string[]> {
+  const casa = homedir()
+  let extras: string[] = []
+  try {
+    extras = (await readdir(casa, { withFileTypes: true }))
+      .filter((entrada) => entrada.isDirectory() && entrada.name.startsWith('.claude-'))
+      .map((entrada) => join(casa, entrada.name))
+  } catch {
+    // Sem acesso à pasta pessoal: segue só com as conhecidas
+  }
+  const todas = [PASTA_PADRAO, ...extras, PASTA_AMBIENTE, ...(escolhida ? [escolhida] : [])]
+  const unicas = [...new Set(todas.map((pasta) => resolve(pasta)))]
+  const existem = await Promise.all(unicas.map(ehPasta))
+  return unicas.filter((_pasta, i) => existem[i])
+}
+
+async function estadoContas(): Promise<EstadoContasClaude> {
+  const caminho = await caminhoClaude()
+  const escolhida = await pastaEscolhida()
+  const pastas = await pastasCandidatas(escolhida)
+  const contas = await Promise.all(pastas.map((pasta) => statusConta(caminho, pasta)))
+  return { contas, escolhida, ambiente: PASTA_AMBIENTE }
+}
+
+async function definirConta(pasta: unknown): Promise<ResultadoConta> {
+  try {
+    if (pasta === null) {
+      await gravarConfiguracao('claudeConfigDir', undefined)
+      return { estado: await estadoContas() }
+    }
+    if (typeof pasta !== 'string' || !pasta) return { erro: 'Pasta inválida.' }
+    const absoluta = resolve(pasta)
+    if (!(await ehPasta(absoluta))) return { erro: 'A pasta não existe.' }
+
+    const conta = await statusConta(await caminhoClaude(), absoluta)
+    if (!conta.logado) {
+      return {
+        erro: `Não há login do Claude Code em ${conta.pastaExibicao}. Faça login nela antes de escolher.`
+      }
+    }
+    await gravarConfiguracao('claudeConfigDir', absoluta)
+    return { estado: await estadoContas() }
+  } catch (erro) {
+    if (erro instanceof ErroClaude) return { erro: erro.message }
+    console.error('[claude] falha ao definir a conta:', erro)
+    return { erro: 'Não foi possível salvar a conta escolhida.' }
+  }
+}
+
+async function escolherPasta(win: BrowserWindow | null): Promise<ResultadoConta | null> {
+  const opcoes: Electron.OpenDialogOptions = {
+    title: 'Pasta de configuração do Claude Code',
+    defaultPath: homedir(),
+    properties: ['openDirectory', 'showHiddenFiles']
+  }
+  const resultado = win ? await dialog.showOpenDialog(win, opcoes) : await dialog.showOpenDialog(opcoes)
+  if (resultado.canceled || !resultado.filePaths[0]) return null
+  return definirConta(resultado.filePaths[0])
+}
+
+// ---------------------------------------------------------------------------------------
+// Execução
+
 export interface OpcoesExecucao {
   /** Pedido enviado ao Claude Code (vai pela entrada padrão, não pela linha de comando) */
   prompt: string
@@ -101,10 +249,7 @@ export async function executarClaude(opcoes: OpcoesExecucao): Promise<unknown> {
     '--no-session-persistence'
   ]
 
-  // Sem as variáveis de quando o app é aberto por dentro de uma sessão do Claude Code
-  const env = { ...process.env }
-  delete env['CLAUDECODE']
-  delete env['CLAUDE_CODE_ENTRYPOINT']
+  const env = ambienteDaConta(await pastaEmUso())
 
   const saida = await new Promise<string>((resolver, rejeitar) => {
     // Sem shell: os argumentos vão direto ao programa, nada é interpretado como comando
@@ -160,4 +305,20 @@ export async function executarClaude(opcoes: OpcoesExecucao): Promise<unknown> {
 export function encerrarClaude(): void {
   for (const filho of processos) filho.kill()
   processos.clear()
+}
+
+export function registrarIpcClaude(): void {
+  ipcMain.handle('claude:contas', async () => {
+    try {
+      return { estado: await estadoContas() }
+    } catch (erro) {
+      if (erro instanceof ErroClaude) return { erro: erro.message }
+      console.error('[claude] falha ao listar as contas:', erro)
+      return { erro: 'Não foi possível verificar as contas do Claude Code.' }
+    }
+  })
+  ipcMain.handle('claude:definir-conta', (_event, pasta: unknown) => definirConta(pasta))
+  ipcMain.handle('claude:escolher-pasta', (event) =>
+    escolherPasta(BrowserWindow.fromWebContents(event.sender))
+  )
 }

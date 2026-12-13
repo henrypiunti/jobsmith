@@ -8,6 +8,7 @@ import type {
   VagaManual
 } from '../shared/vagas'
 import type { ResultadoAdicionar, ResultadoExtracao, Skill } from '../shared/skills'
+import type { EstadoContasClaude, ResultadoConta } from '../shared/claude'
 
 export interface EstadoNavegador {
   url: string
@@ -96,11 +97,22 @@ const skills = {
   remover: (id: number): Promise<Skill[]> => ipcRenderer.invoke('skills:remover', id)
 }
 
+// Contas do Claude Code na máquina e a conta usada pelo app (ver src/main/claude.ts).
+// definirConta(null) volta ao automático; escolherPasta devolve null se a pessoa cancelar.
+const claude = {
+  contas: (): Promise<{ estado: EstadoContasClaude } | { erro: string }> =>
+    ipcRenderer.invoke('claude:contas'),
+  definirConta: (pasta: string | null): Promise<ResultadoConta> =>
+    ipcRenderer.invoke('claude:definir-conta', pasta),
+  escolherPasta: (): Promise<ResultadoConta | null> => ipcRenderer.invoke('claude:escolher-pasta')
+}
+
 const api = {
   navegador,
   curriculos,
   vagas,
   skills,
+  claude,
   setTheme: (theme: 'light' | 'dark' | 'system'): Promise<void> =>
     ipcRenderer.invoke('theme:set', theme)
 }

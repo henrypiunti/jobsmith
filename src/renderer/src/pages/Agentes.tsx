@@ -1,6 +1,8 @@
 import { useEffect, useState, type ComponentType } from 'react'
+import { ContaClaude } from '@/components/agentes/conta-claude'
 import { ClaudeLogo } from '@/components/logos/claude-logo'
 import { Label } from '@/components/ui/label'
+import { Separator } from '@/components/ui/separator'
 import {
   Select,
   SelectContent,
@@ -70,6 +72,12 @@ export default function Agentes() {
           </SelectContent>
         </Select>
       </div>
+
+      <Separator />
+
+      <section>
+        <ContaClaude />
+      </section>
     </div>
   )
 }
