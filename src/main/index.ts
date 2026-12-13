@@ -2,7 +2,9 @@ import { join } from 'node:path'
 import { app, BrowserWindow, ipcMain, Menu, nativeTheme, shell } from 'electron'
 import icon from '../../resources/icon.png?asset'
 import { registrarIpcCurriculos } from './curriculos'
+import { fecharBanco } from './banco'
 import { criarNavegador, registrarIpcNavegador } from './navegador'
+import { registrarIpcVagas } from './vagas'
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -63,6 +65,7 @@ app.whenReady().then(() => {
   configurarMenu()
   registrarIpcNavegador()
   registrarIpcCurriculos()
+  registrarIpcVagas()
   ipcMain.handle('theme:set', (_event, theme: unknown) => {
     if (theme === 'light' || theme === 'dark' || theme === 'system') {
       nativeTheme.themeSource = theme
@@ -75,6 +78,8 @@ app.whenReady().then(() => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
 })
+
+app.on('will-quit', () => fecharBanco())
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()

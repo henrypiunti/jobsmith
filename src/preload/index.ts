@@ -1,4 +1,12 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type {
+  NovaVaga,
+  PaginaVagas,
+  ResultadoCriarVaga,
+  StatusVaga,
+  Vaga,
+  VagaManual
+} from '../shared/vagas'
 
 export interface EstadoNavegador {
   url: string
@@ -62,9 +70,25 @@ const curriculos = {
   abrirPasta: (): Promise<void> => ipcRenderer.invoke('curriculos:abrir-pasta')
 }
 
+// Vagas no banco SQLite local (ver src/main/vagas.ts)
+const vagas = {
+  listar: (page: number, pageSize: number): Promise<PaginaVagas> =>
+    ipcRenderer.invoke('vagas:listar', page, pageSize),
+  listarSelecionadas: (): Promise<Vaga[]> => ipcRenderer.invoke('vagas:listar-selecionadas'),
+  listarIdsPorStatus: (status: StatusVaga): Promise<string[]> =>
+    ipcRenderer.invoke('vagas:ids-por-status', status),
+  alterarStatus: (id: string, status: StatusVaga): Promise<void> =>
+    ipcRenderer.invoke('vagas:alterar-status', id, status),
+  buscarPorUrl: (url: string): Promise<VagaManual | Vaga | null> =>
+    ipcRenderer.invoke('vagas:buscar-por-url', url),
+  criar: (dados: NovaVaga): Promise<ResultadoCriarVaga> => ipcRenderer.invoke('vagas:criar', dados),
+  listarManuais: (): Promise<VagaManual[]> => ipcRenderer.invoke('vagas:listar-manuais')
+}
+
 const api = {
   navegador,
   curriculos,
+  vagas,
   setTheme: (theme: 'light' | 'dark' | 'system'): Promise<void> =>
     ipcRenderer.invoke('theme:set', theme)
 }

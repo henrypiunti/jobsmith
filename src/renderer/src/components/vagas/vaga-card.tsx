@@ -1,6 +1,6 @@
 import { Check, MapPin } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { formatarDataRelativa, formatarLocal, formatarSalario, MODALIDADE_LABEL } from '@/lib/format'
+import { formatarDataRelativa, formatarLocal, MODALIDADE_LABEL } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { Vaga } from '@/services/vagas'
 
@@ -12,6 +12,8 @@ interface VagaCardProps {
 }
 
 export function VagaCard({ vaga, ativa, interessado, onClick }: VagaCardProps) {
+  const local = formatarLocal(vaga)
+
   return (
     <button
       type="button"
@@ -44,21 +46,20 @@ export function VagaCard({ vaga, ativa, interessado, onClick }: VagaCardProps) {
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5">
-          <MapPin className="size-3.5" />
-          {formatarLocal(vaga)}
-        </span>
-        <Badge variant="outline">{MODALIDADE_LABEL[vaga.modalidade]}</Badge>
-        <Badge variant="outline">{vaga.cargo}</Badge>
-      </div>
+      {(local || vaga.modalidade || vaga.cargo) && (
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
+          {local && (
+            <span className="inline-flex items-center gap-1.5">
+              <MapPin className="size-3.5" />
+              {local}
+            </span>
+          )}
+          {vaga.modalidade && <Badge variant="outline">{MODALIDADE_LABEL[vaga.modalidade]}</Badge>}
+          {vaga.cargo && <Badge variant="outline">{vaga.cargo}</Badge>}
+        </div>
+      )}
 
-      <div className="mt-4 flex items-center justify-between gap-4">
-        <span className={cn('text-sm font-medium', !vaga.salario && 'text-muted-foreground')}>
-          {formatarSalario(vaga.salario)}
-        </span>
-        <span className="text-xs text-muted-foreground">via {vaga.site.nome}</span>
-      </div>
+      <p className="mt-4 text-right text-xs text-muted-foreground">via {vaga.site.nome}</p>
     </button>
   )
 }

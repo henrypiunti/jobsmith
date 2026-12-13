@@ -15,7 +15,6 @@ import {
   formatarData,
   formatarDataRelativa,
   formatarLocal,
-  formatarSalario,
   MODALIDADE_LABEL
 } from '@/lib/format'
 import type { Vaga } from '@/services/vagas'
@@ -40,6 +39,10 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
+function NaoInformado() {
+  return <span className="font-normal text-muted-foreground">Não informado</span>
+}
+
 export function VagaDetalhes({
   vaga,
   open,
@@ -60,33 +63,40 @@ export function VagaDetalhes({
               <SheetTitle className="text-xl leading-snug font-semibold tracking-tight">
                 {vaga.titulo}
               </SheetTitle>
-              <SheetDescription>{formatarLocal(vaga)}</SheetDescription>
-              <div className="flex flex-wrap gap-2">
-                <Badge variant="outline">{MODALIDADE_LABEL[vaga.modalidade]}</Badge>
-                <Badge variant="outline">{vaga.cargo}</Badge>
-              </div>
+              <SheetDescription>{formatarLocal(vaga) || 'Local não informado'}</SheetDescription>
+              {(vaga.modalidade || vaga.cargo) && (
+                <div className="flex flex-wrap gap-2">
+                  {vaga.modalidade && (
+                    <Badge variant="outline">{MODALIDADE_LABEL[vaga.modalidade]}</Badge>
+                  )}
+                  {vaga.cargo && <Badge variant="outline">{vaga.cargo}</Badge>}
+                </div>
+              )}
             </SheetHeader>
 
             <div className="flex-1 overflow-y-auto px-6 pb-6">
               <dl className="grid grid-cols-2 gap-x-6 gap-y-5 rounded-xl border bg-muted/30 p-5">
-                <Info label="Salário">
-                  <span className={vaga.salario ? undefined : 'text-muted-foreground'}>
-                    {formatarSalario(vaga.salario)}
-                  </span>
+                <Info label="Cargo">{vaga.cargo || <NaoInformado />}</Info>
+                <Info label="Modalidade">
+                  {vaga.modalidade ? MODALIDADE_LABEL[vaga.modalidade] : <NaoInformado />}
                 </Info>
-                <Info label="Cargo">{vaga.cargo}</Info>
-                <Info label="Modalidade">{MODALIDADE_LABEL[vaga.modalidade]}</Info>
-                <Info label="Publicada em">
+                <Info label={vaga.origem === 'manual' ? 'Salva em' : 'Publicada em'}>
                   {formatarData(vaga.publicadaEm)}
                   <span className="block text-xs font-normal text-muted-foreground">
                     {formatarDataRelativa(vaga.publicadaEm)}
                   </span>
                 </Info>
                 <Info label="Localização">
-                  {vaga.cidade}, {vaga.estado}
-                  <span className="block text-xs font-normal text-muted-foreground">
-                    {vaga.pais}
-                  </span>
+                  {vaga.cidade || vaga.estado ? (
+                    [vaga.cidade, vaga.estado].filter(Boolean).join(', ')
+                  ) : (
+                    <NaoInformado />
+                  )}
+                  {vaga.pais && (
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      {vaga.pais}
+                    </span>
+                  )}
                 </Info>
                 <Info label="Encontrada em">
                   <a
@@ -104,9 +114,13 @@ export function VagaDetalhes({
               <Separator className="my-6" />
 
               <h3 className="mb-3 text-sm font-medium">Descrição</h3>
-              <p className="text-sm leading-relaxed whitespace-pre-line text-foreground/85">
-                {vaga.descricao}
-              </p>
+              {vaga.descricao ? (
+                <p className="text-sm leading-relaxed whitespace-pre-line text-foreground/85">
+                  {vaga.descricao}
+                </p>
+              ) : (
+                <p className="text-sm text-muted-foreground">Sem descrição.</p>
+              )}
             </div>
 
             <SheetFooter className="border-t p-6">

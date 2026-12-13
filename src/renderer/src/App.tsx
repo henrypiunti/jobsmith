@@ -7,6 +7,7 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/s
 import Agentes from '@/pages/Agentes'
 import Navegador from '@/pages/Navegador'
 import Perfil from '@/pages/Perfil'
+import Selecionadas from '@/pages/Selecionadas'
 import Vagas from '@/pages/Vagas'
 
 // Telas fora da sidebar
@@ -14,6 +15,13 @@ const NAVEGADOR = { page: 'navegador' as const, label: 'Navegador integrado', ic
 
 export default function App() {
   const [page, setPage] = useState<Page>('vagas')
+  // Tela de onde o navegador integrado foi aberto, para voltar a ela ao fechar
+  const [origemNavegador, setOrigemNavegador] = useState<Page>('vagas')
+
+  function abrirNavegador() {
+    setOrigemNavegador(page)
+    setPage('navegador')
+  }
 
   const current = page === 'navegador' ? NAVEGADOR : NAV_ITEMS.find((item) => item.page === page)!
   const Icon = current.icon
@@ -30,12 +38,14 @@ export default function App() {
         </header>
 
         {page === 'vagas' ? (
-          <Vagas onAbrirNavegador={() => setPage('navegador')} />
+          <Vagas onAbrirNavegador={abrirNavegador} />
         ) : page === 'navegador' ? (
           <Navegador
-            onFechar={() => setPage('vagas')}
+            onFechar={() => setPage(origemNavegador)}
             onVerSelecionadas={() => setPage('selecionadas')}
           />
+        ) : page === 'selecionadas' ? (
+          <Selecionadas onAbrirNavegador={abrirNavegador} />
         ) : page === 'agentes' ? (
           <Agentes />
         ) : page === 'perfil' ? (

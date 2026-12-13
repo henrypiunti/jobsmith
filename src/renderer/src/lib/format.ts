@@ -1,4 +1,4 @@
-import type { Modalidade, Salario, Vaga } from '@/services/vagas'
+import type { Modalidade, Vaga } from '@/services/vagas'
 
 export const MODALIDADE_LABEL: Record<Modalidade, string> = {
   presencial: 'Presencial',
@@ -6,25 +6,13 @@ export const MODALIDADE_LABEL: Record<Modalidade, string> = {
   remota: 'Remota'
 }
 
-/** Ex.: "R$ 7.000 – R$ 9.500 / mês" ou "A combinar" */
-export function formatarSalario(salario: Salario | null): string {
-  if (!salario) return 'A combinar'
-  const fmt = new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: salario.moeda,
-    maximumFractionDigits: 0
-  })
-  const valor =
-    salario.max && salario.max !== salario.min
-      ? `${fmt.format(salario.min)} – ${fmt.format(salario.max)}`
-      : fmt.format(salario.min)
-  return `${valor} / ${salario.periodo === 'mes' ? 'mês' : 'ano'}`
-}
-
-/** Ex.: "São Paulo, SP · Brasil" */
+/** Ex.: "São Paulo, SP · Brasil". Ignora as partes vazias; vazio se não houver nenhuma. */
 export function formatarLocal(vaga: Pick<Vaga, 'cidade' | 'estado' | 'pais'>): string {
-  const cidadeEstado = vaga.cidade === vaga.estado ? vaga.cidade : `${vaga.cidade}, ${vaga.estado}`
-  return `${cidadeEstado} · ${vaga.pais}`
+  const cidadeEstado =
+    vaga.cidade === vaga.estado
+      ? vaga.cidade
+      : [vaga.cidade, vaga.estado].filter(Boolean).join(', ')
+  return [cidadeEstado, vaga.pais].filter(Boolean).join(' · ')
 }
 
 /** Ex.: "hoje", "ontem", "há 5 dias", "há 2 semanas" */

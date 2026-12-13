@@ -17,9 +17,6 @@ import {
   criarVaga,
   VagaDuplicadaError,
   type Modalidade,
-  type Moeda,
-  type PeriodoSalario,
-  type Salario,
   type VagaManual
 } from '@/services/vagas'
 
@@ -37,14 +34,18 @@ interface Campos {
   cidade: string
   estado: string
   pais: string
-  salarioMin: string
-  salarioMax: string
-  moeda: Moeda
-  periodo: PeriodoSalario
   descricao: string
 }
 
 type Erros = Partial<Record<keyof Campos, string>>
+
+/** Texto com parágrafos: tira espaços no fim das linhas e linhas vazias em excesso */
+const limparParagrafos = (texto: string) =>
+  texto
+    .replace(/\r\n?/g, '\n')
+    .replace(/[ \t\u00a0]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
 
 const VAZIO: Campos = {
   titulo: '',
@@ -54,40 +55,14 @@ const VAZIO: Campos = {
   cidade: '',
   estado: '',
   pais: '',
-  salarioMin: '',
-  salarioMax: '',
-  moeda: 'BRL',
-  periodo: 'mes',
   descricao: ''
-}
-
-/** "7.500,50" / "7500.5" / "7500" → número; vazio ou inválido → null */
-function lerValor(texto: string): number | null {
-  const limpo = texto.trim().replace(/\s/g, '')
-  if (!limpo) return null
-  const normalizado = limpo.includes(',') ? limpo.replace(/\./g, '').replace(',', '.') : limpo
-  const valor = Number(normalizado)
-  return Number.isFinite(valor) && valor > 0 ? valor : null
 }
 
 function validar(campos: Campos): Erros {
   const erros: Erros = {}
   if (!campos.titulo.trim()) erros.titulo = 'Informe o título da vaga.'
   if (!campos.empresa.trim()) erros.empresa = 'Informe a empresa.'
-  const min = lerValor(campos.salarioMin)
-  const max = lerValor(campos.salarioMax)
-  if (campos.salarioMin.trim() && min === null) erros.salarioMin = 'Valor inválido.'
-  if (campos.salarioMax.trim() && max === null) erros.salarioMax = 'Valor inválido.'
-  if (max !== null && min === null && !erros.salarioMin) erros.salarioMin = 'Informe o mínimo.'
-  if (min !== null && max !== null && max < min) erros.salarioMax = 'Menor que o mínimo.'
   return erros
-}
-
-function montarSalario(campos: Campos): Salario | null {
-  const min = lerValor(campos.salarioMin)
-  if (min === null) return null
-  const max = lerValor(campos.salarioMax) ?? undefined
-  return { min, max, moeda: campos.moeda, periodo: campos.periodo }
 }
 
 const opcional = (texto: string) => texto.trim() || undefined
@@ -140,7 +115,6 @@ export function PainelNovaVaga({ url, onVerSelecionadas }: PainelNovaVagaProps) 
         estado: opcional(campos.estado),
         pais: opcional(campos.pais),
         modalidade: campos.modalidade || undefined,
-        salario: montarSalario(campos),
         descricao: opcional(campos.descricao)
       })
       setCampos(VAZIO)
@@ -273,56 +247,6 @@ export function PainelNovaVaga({ url, onVerSelecionadas }: PainelNovaVagaProps) 
             )}
           </Campo>
 
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">Salário</legend>
-            <div className="grid grid-cols-2 gap-3">
-              <Campo id="salario-min" label="Mínimo" rotuloDiscreto erro={erros.salarioMin}>
-                {(props) => (
-                  <Input
-                    {...props}
-                    inputMode="decimal"
-                    value={campos.salarioMin}
-                    onChange={(e) => alterar('salarioMin', e.target.value)}
-                    placeholder="Ex.: 5.000"
-                  />
-                )}
-              </Campo>
-              <Campo id="salario-max" label="Máximo" rotuloDiscreto erro={erros.salarioMax}>
-                {(props) => (
-                  <Input
-                    {...props}
-                    inputMode="decimal"
-                    value={campos.salarioMax}
-                    onChange={(e) => alterar('salarioMax', e.target.value)}
-                    placeholder="Opcional"
-                  />
-                )}
-              </Campo>
-              <Select value={campos.moeda} onValueChange={(v) => alterar('moeda', v as Moeda)}>
-                <SelectTrigger aria-label="Moeda" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="BRL">Real (R$)</SelectItem>
-                  <SelectItem value="USD">Dólar (US$)</SelectItem>
-                  <SelectItem value="EUR">Euro (€)</SelectItem>
-                </SelectContent>
-              </Select>
-              <Select
-                value={campos.periodo}
-                onValueChange={(v) => alterar('periodo', v as PeriodoSalario)}
-              >
-                <SelectTrigger aria-label="Período do salário" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="mes">Por mês</SelectItem>
-                  <SelectItem value="ano">Por ano</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <p className="text-xs text-muted-foreground">Deixe em branco se for a combinar.</p>
-          </fieldset>
 
           <Campo id="descricao" label="Descrição">
             {(props) => (
@@ -372,7 +296,6 @@ interface CampoProps {
   id: string
   label: string
   obrigatorio?: boolean
-  rotuloDiscreto?: boolean
   erro?: string
   children: (props: {
     id: string
@@ -383,17 +306,14 @@ interface CampoProps {
 }
 
 /** Rótulo + controle + mensagem de erro, com os atributos de acessibilidade ligados */
-function Campo({ id, label, obrigatorio, rotuloDiscreto, erro, children }: CampoProps) {
+function Campo({ id, label, obrigatorio, erro, children }: CampoProps) {
   const prefixo = useId()
   const controleId = `${prefixo}-${id}`
   const erroId = `${controleId}-erro`
 
   return (
     <div className="space-y-2">
-      <Label
-        htmlFor={controleId}
-        className={rotuloDiscreto ? 'text-xs font-normal text-muted-foreground' : undefined}
-      >
+      <Label htmlFor={controleId}>
         {label}
         {obrigatorio && (
           <span className="text-muted-foreground" aria-hidden="true">
