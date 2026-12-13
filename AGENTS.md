@@ -48,12 +48,12 @@ Estilo **moderno e minimalista**. Toda tela ou componente novo deve seguir:
 
 ### Base
 - **Tailwind CSS v4 + shadcn/ui** (estilo new-york). Use os componentes shadcn antes de criar algo do zero. Não adicione outras bibliotecas de UI nem CSS avulso.
-- **Use sempre os tokens do tema** (`bg-background`, `text-foreground`, `bg-primary`, `text-muted-foreground`, `border-border`, `bg-card`...). **Nunca use cores fixas** (`bg-indigo-600`, `#4F46E5`, `text-gray-500`). As cores são definidas só em `src/renderer/src/index.css`.
+- **Use sempre os tokens do tema** (`bg-background`, `text-foreground`, `bg-primary`, `text-muted-foreground`, `border-border`, `bg-card`...). **Nunca use cores fixas** (`bg-blue-600`, `#2563EB`, `text-gray-500`). As cores são definidas só em `src/renderer/src/index.css`.
 - Modo claro, escuro e sistema: controlado pelo `ThemeProvider` (classe `dark` no `<html>`, escolha salva no localStorage). **Toda tela deve funcionar nos dois modos**; usando os tokens isso é automático. Telas principais devem ter acesso ao `<ThemeToggle />`.
 
 ### Cores
-- Interface em **tons neutros** (branco, cinzas, quase preto).
-- **Índigo (`primary`, #4F46E5) é a única cor de destaque**, usada com moderação: ação principal, links, item ativo, foco.
+- Interface em **tons neutros frios** (branco, cinzas levemente azulados da escala *slate*, quase preto). Paleta "Aço".
+- **Azul-aço (`primary`: #2563EB no claro, #60A5FA no escuro) é a única cor de destaque**, usada com moderação: ação principal, links, item ativo, foco.
 - `destructive` só para ações destrutivas e erros. Não crie novas cores de destaque.
 
 ### Tipografia
