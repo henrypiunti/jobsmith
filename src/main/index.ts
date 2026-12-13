@@ -1,11 +1,13 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, ipcMain, Menu, nativeTheme, shell } from 'electron'
+import icon from '../../resources/icon.png?asset'
 import { criarNavegador, registrarIpcNavegador } from './navegador'
 
 function createWindow(): void {
   const win = new BrowserWindow({
     width: 1200,
     height: 800,
+    icon,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
