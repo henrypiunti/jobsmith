@@ -119,10 +119,7 @@ export function AppSidebar({ page, onNavigate }: AppSidebarProps) {
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <div className="flex h-12 items-center gap-2.5 px-1 group-data-[collapsible=icon]:px-0">
-              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <Briefcase className="size-4" />
-              </div>
+            <div className="flex h-12 items-center justify-center px-2">
               <span className="truncate font-semibold tracking-tight group-data-[collapsible=icon]:hidden">
                 Jobsmith
               </span>
