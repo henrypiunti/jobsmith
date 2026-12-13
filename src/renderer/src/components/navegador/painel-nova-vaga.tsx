@@ -1,4 +1,13 @@
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FocusEvent,
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode
+} from 'react'
 import { CircleCheck, Link2, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -12,6 +21,8 @@ import {
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { MODALIDADE_LABEL } from '@/lib/format'
+import { cn } from '@/lib/utils'
+import { aoSelecionarTexto } from '@/services/navegador'
 import {
   buscarVagaPorUrl,
   criarVaga,
@@ -38,6 +49,19 @@ interface Campos {
 }
 
 type Erros = Partial<Record<keyof Campos, string>>
+
+/**
+ * Campos que recebem o texto selecionado na página, na ordem em que o destino avança.
+ * A descrição acumula as seleções; os demais são substituídos.
+ */
+const CAMPOS_TEXTO = ['titulo', 'empresa', 'cargo', 'cidade', 'estado', 'pais', 'descricao'] as const
+type CampoTexto = (typeof CAMPOS_TEXTO)[number]
+
+const ehCampoTexto = (valor: unknown): valor is CampoTexto =>
+  CAMPOS_TEXTO.includes(valor as CampoTexto)
+
+/** Texto de uma linha: espaços e quebras de linha viram um espaço só */
+const limparLinha = (texto: string) => texto.replace(/\s+/g, ' ').trim()
 
 /** Texto com parágrafos: tira espaços no fim das linhas e linhas vazias em excesso */
 const limparParagrafos = (texto: string) =>
@@ -74,6 +98,15 @@ export function PainelNovaVaga({ url, onVerSelecionadas }: PainelNovaVagaProps) 
   const [salva, setSalva] = useState<VagaManual | null>(null)
   const [duplicada, setDuplicada] = useState(false)
   const [erroGeral, setErroGeral] = useState<string | null>(null)
+  // Campo que recebe o texto selecionado na página (fica marcado mesmo sem o foco, que vai
+  // para a página quando a pessoa clica nela)
+  const [destino, setDestino] = useState<CampoTexto | null>(null)
+  const destinoRef = useRef(destino)
+  const camposRef = useRef(campos)
+  useEffect(() => {
+    destinoRef.current = destino
+    camposRef.current = campos
+  })
 
   const temPagina = url !== ''
 
@@ -97,6 +130,46 @@ export function PainelNovaVaga({ url, onVerSelecionadas }: PainelNovaVagaProps) 
     setErroGeral(null)
   }
 
+  // Texto selecionado na página → campo de destino. Nos campos de uma linha, o destino
+  // avança para o próximo campo vazio, para preencher tudo em sequência.
+  useEffect(
+    () =>
+      aoSelecionarTexto((texto) => {
+        const campo = destinoRef.current
+        if (!campo) return
+        const atuais = camposRef.current
+
+        if (campo === 'descricao') {
+          const trecho = limparParagrafos(texto)
+          if (!trecho) return
+          const anterior = atuais.descricao.trimEnd()
+          alterar('descricao', anterior ? `${anterior}\n\n${trecho}` : trecho)
+          return
+        }
+
+        const valor = limparLinha(texto)
+        if (!valor) return
+        alterar(campo, valor)
+        const depois = CAMPOS_TEXTO.slice(CAMPOS_TEXTO.indexOf(campo) + 1)
+        setDestino(depois.find((proximo) => !atuais[proximo].trim()) ?? null)
+      }),
+    // alterar só usa setters estáveis; o restante vem das refs
+    []
+  )
+
+  // O campo de destino é o último campo de texto que recebeu o foco; outros controles
+  // (seletores, botões) desmarcam
+  function aoFocar(event: FocusEvent<HTMLFormElement>) {
+    const campo = (event.target as HTMLElement).closest<HTMLElement>('[data-campo]')?.dataset.campo
+    setDestino(ehCampoTexto(campo) ? campo : null)
+  }
+
+  function aoTeclar(event: KeyboardEvent<HTMLFormElement>) {
+    if (event.key === 'Escape') setDestino(null)
+  }
+
+  const alvo = (campo: CampoTexto) => ({ campo, ativo: destino === campo })
+
   async function salvar(event: FormEvent) {
     event.preventDefault()
     const novosErros = validar(campos)
@@ -118,6 +191,7 @@ export function PainelNovaVaga({ url, onVerSelecionadas }: PainelNovaVagaProps) 
         descricao: opcional(campos.descricao)
       })
       setCampos(VAZIO)
+      setDestino(null)
       setSalva(vaga)
     } catch (erro) {
       if (erro instanceof VagaDuplicadaError) setDuplicada(true)
@@ -132,11 +206,17 @@ export function PainelNovaVaga({ url, onVerSelecionadas }: PainelNovaVagaProps) 
       <div className="space-y-1 border-b px-6 py-4">
         <h2 className="font-semibold tracking-tight">Nova vaga</h2>
         <p className="text-sm text-muted-foreground">
-          Encontrou uma vaga? Preencha os dados e salve em Selecionadas.
+          Clique num campo e selecione o texto na página para preenchê-lo. Depois, salve em
+          Selecionadas.
         </p>
       </div>
 
-      <form onSubmit={salvar} noValidate className="flex min-h-0 flex-1 flex-col">
+      <form
+        onSubmit={salvar}
+        onFocus={aoFocar}
+        onKeyDown={aoTeclar}
+        noValidate
+        className="flex min-h-0 flex-1 flex-col">
         <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
           {salva && (
             <div
@@ -161,7 +241,7 @@ export function PainelNovaVaga({ url, onVerSelecionadas }: PainelNovaVagaProps) 
             </div>
           )}
 
-          <Campo id="titulo" label="Título" obrigatorio erro={erros.titulo}>
+          <Campo id="titulo" label="Título" {...alvo('titulo')} obrigatorio erro={erros.titulo}>
             {(props) => (
               <Input
                 {...props}
@@ -172,7 +252,7 @@ export function PainelNovaVaga({ url, onVerSelecionadas }: PainelNovaVagaProps) 
             )}
           </Campo>
 
-          <Campo id="empresa" label="Empresa" obrigatorio erro={erros.empresa}>
+          <Campo id="empresa" label="Empresa" {...alvo('empresa')} obrigatorio erro={erros.empresa}>
             {(props) => (
               <Input
                 {...props}
@@ -183,7 +263,7 @@ export function PainelNovaVaga({ url, onVerSelecionadas }: PainelNovaVagaProps) 
           </Campo>
 
           <div className="grid grid-cols-2 gap-3">
-            <Campo id="cargo" label="Cargo">
+            <Campo id="cargo" label="Cargo" {...alvo('cargo')}>
               {(props) => (
                 <Input
                   {...props}
@@ -215,7 +295,7 @@ export function PainelNovaVaga({ url, onVerSelecionadas }: PainelNovaVagaProps) 
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <Campo id="cidade" label="Cidade">
+            <Campo id="cidade" label="Cidade" {...alvo('cidade')}>
               {(props) => (
                 <Input
                   {...props}
@@ -224,7 +304,7 @@ export function PainelNovaVaga({ url, onVerSelecionadas }: PainelNovaVagaProps) 
                 />
               )}
             </Campo>
-            <Campo id="estado" label="Estado">
+            <Campo id="estado" label="Estado" {...alvo('estado')}>
               {(props) => (
                 <Input
                   {...props}
@@ -236,7 +316,7 @@ export function PainelNovaVaga({ url, onVerSelecionadas }: PainelNovaVagaProps) 
             </Campo>
           </div>
 
-          <Campo id="pais" label="País">
+          <Campo id="pais" label="País" {...alvo('pais')}>
             {(props) => (
               <Input
                 {...props}
@@ -248,7 +328,7 @@ export function PainelNovaVaga({ url, onVerSelecionadas }: PainelNovaVagaProps) 
           </Campo>
 
 
-          <Campo id="descricao" label="Descrição">
+          <Campo id="descricao" label="Descrição" {...alvo('descricao')}>
             {(props) => (
               <Textarea
                 {...props}
@@ -297,6 +377,10 @@ interface CampoProps {
   label: string
   obrigatorio?: boolean
   erro?: string
+  /** Campo de texto que pode receber a seleção da página */
+  campo?: CampoTexto
+  /** É o campo que recebe a seleção agora */
+  ativo?: boolean
   children: (props: {
     id: string
     'aria-invalid'?: boolean
@@ -306,21 +390,36 @@ interface CampoProps {
 }
 
 /** Rótulo + controle + mensagem de erro, com os atributos de acessibilidade ligados */
-function Campo({ id, label, obrigatorio, erro, children }: CampoProps) {
+function Campo({ id, label, obrigatorio, erro, campo, ativo, children }: CampoProps) {
   const prefixo = useId()
   const controleId = `${prefixo}-${id}`
   const erroId = `${controleId}-erro`
 
   return (
-    <div className="space-y-2">
-      <Label htmlFor={controleId}>
-        {label}
-        {obrigatorio && (
-          <span className="text-muted-foreground" aria-hidden="true">
-            *
+    <div
+      data-campo={campo}
+      className={cn(
+        'space-y-2',
+        // Destaque do campo de destino, igual ao do foco
+        ativo &&
+          '[&>[data-slot=input]]:border-ring [&>[data-slot=input]]:ring-[3px] [&>[data-slot=input]]:ring-ring/50 [&>[data-slot=textarea]]:border-ring [&>[data-slot=textarea]]:ring-[3px] [&>[data-slot=textarea]]:ring-ring/50'
+      )}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <Label htmlFor={controleId}>
+          {label}
+          {obrigatorio && (
+            <span className="text-muted-foreground" aria-hidden="true">
+              *
+            </span>
+          )}
+        </Label>
+        {ativo && (
+          <span className="truncate text-xs text-primary" role="status">
+            Selecione o texto na página
           </span>
         )}
-      </Label>
+      </div>
       {children({
         id: controleId,
         'aria-invalid': erro ? true : undefined,

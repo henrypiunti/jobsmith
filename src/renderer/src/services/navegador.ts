@@ -1,5 +1,4 @@
-// Sites sugeridos na página inicial do navegador integrado (lista FICTÍCIA/fixa por enquanto).
-// Quando o backend estiver pronto, a lista pode vir de lá sem mudar a tela.
+// Navegador integrado: sites sugeridos na página inicial e o texto selecionado nas páginas.
 
 export interface SiteSugerido {
   nome: string
@@ -15,4 +14,12 @@ export async function listarSitesSugeridos(): Promise<SiteSugerido[]> {
     { nome: 'InfoJobs', url: 'https://www.infojobs.com.br/' },
     { nome: 'Vagas.com', url: 'https://www.vagas.com.br/' }
   ]
+}
+
+/**
+ * Avisa quando a pessoa seleciona um texto na página aberta no navegador integrado.
+ * Retorna a função para cancelar a inscrição.
+ */
+export function aoSelecionarTexto(callback: (texto: string) => void): () => void {
+  return window.api.navegador.aoSelecionarTexto(callback)
 }

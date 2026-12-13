@@ -5,7 +5,18 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   main: {},
-  preload: {},
+  preload: {
+    build: {
+      rollupOptions: {
+        input: {
+          // Ponte do app (window.api)
+          index: resolve(__dirname, 'src/preload/index.ts'),
+          // Páginas do navegador integrado (só avisa a seleção de texto)
+          'navegador-pagina': resolve(__dirname, 'src/preload/navegador-pagina.ts')
+        }
+      }
+    }
+  },
   renderer: {
     resolve: {
       alias: { '@': resolve(__dirname, 'src/renderer/src') }

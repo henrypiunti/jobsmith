@@ -1,7 +1,10 @@
 // Navegador integrado: um WebContentsView (página real) posicionado dentro da janela
 // principal, na área que a tela React reserva para ele. A tela informa os limites
 // (bounds) e envia os comandos; aqui só repassamos o estado da página de volta.
+// As páginas têm um preload próprio (src/preload/navegador-pagina.ts) que só avisa quando a
+// pessoa seleciona um texto; o texto é repassado à tela para preencher o painel Nova vaga.
 
+import { join } from 'node:path'
 import { BrowserWindow, ipcMain, shell, WebContentsView, type Rectangle } from 'electron'
 import type { EstadoNavegador } from '../preload'
 
@@ -9,6 +12,8 @@ import type { EstadoNavegador } from '../preload'
 const PARTICAO = 'persist:navegador'
 
 const ehHttp = (url: string): boolean => /^https?:\/\//i.test(url)
+
+const LIMITE_SELECAO = 20_000
 
 class Navegador {
   private view: WebContentsView | null = null
@@ -23,9 +28,11 @@ class Navegador {
   private obterView(): WebContentsView {
     if (this.view) return this.view
 
-    // Conteúdo externo: isolado, sem Node e sem preload (sem acesso ao window.api)
+    // Conteúdo externo: isolado e sem Node. O preload roda em mundo isolado e não expõe
+    // nada à página (sem acesso ao window.api)
     const view = new WebContentsView({
       webPreferences: {
+        preload: join(__dirname, '../preload/navegador-pagina.js'),
         partition: PARTICAO,
         sandbox: true,
         contextIsolation: true,
@@ -53,6 +60,16 @@ class Navegador {
 
     this.view = view
     return view
+  }
+
+  /** Repassa à tela o texto selecionado, se veio da página principal deste navegador */
+  receberSelecao(event: Electron.IpcMainEvent, texto: unknown): boolean {
+    const wc = this.view?.webContents
+    if (!wc || event.sender !== wc) return false
+    if (event.senderFrame !== wc.mainFrame) return true
+    if (typeof texto !== 'string' || !texto.trim() || this.win.isDestroyed()) return true
+    this.win.webContents.send('navegador:selecao', texto.slice(0, LIMITE_SELECAO))
+    return true
   }
 
   estado(): EstadoNavegador {
@@ -172,4 +189,11 @@ export function registrarIpcNavegador(): void {
   ipcMain.handle('navegador:recarregar', (event) => de(event)?.recarregar())
   ipcMain.handle('navegador:parar', (event) => de(event)?.parar())
   ipcMain.handle('navegador:abrir-externo', (event) => de(event)?.abrirExterno())
+
+  // Vem do preload das páginas: procura o navegador dono da página que enviou
+  ipcMain.on('navegador-pagina:selecao', (event, texto: unknown) => {
+    for (const navegador of navegadores.values()) {
+      if (navegador.receberSelecao(event, texto)) return
+    }
+  })
 }

@@ -56,6 +56,12 @@ const navegador = {
       callback(estado)
     ipcRenderer.on('navegador:estado', ouvinte)
     return () => ipcRenderer.removeListener('navegador:estado', ouvinte)
+  },
+  // Texto selecionado pela pessoa na página. Retorna a função para cancelar a inscrição
+  aoSelecionarTexto: (callback: (texto: string) => void): (() => void) => {
+    const ouvinte = (_event: Electron.IpcRendererEvent, texto: string): void => callback(texto)
+    ipcRenderer.on('navegador:selecao', ouvinte)
+    return () => ipcRenderer.removeListener('navegador:selecao', ouvinte)
   }
 }
 
