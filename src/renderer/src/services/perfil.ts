@@ -1,6 +1,4 @@
-// Dados do perfil da pessoa. Por enquanto ficam salvos no próprio app (localStorage).
-// Quando o backend estiver pronto, substitua apenas as implementações abaixo,
-// mantendo as assinaturas — as telas não precisam mudar.
+// Dados do perfil da pessoa, salvos no próprio app (localStorage).
 
 export interface Perfil {
   nome: string

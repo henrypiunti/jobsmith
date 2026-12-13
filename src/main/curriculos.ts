@@ -1,4 +1,5 @@
-// Currículos da pessoa, guardados numa pasta local: ~/Documentos/Jobsmith/curriculos.
+// Currículos da pessoa, guardados na pasta Jobsmith/curriculos, dentro da pasta Documentos
+// do sistema (o nome e o caminho variam conforme o sistema e o idioma, ex.: ~/Documents).
 // A ordem (o primeiro é o currículo padrão) fica salva em ".ordem.json" na mesma pasta.
 // Arquivos colocados direto na pasta também aparecem no app, no fim da lista.
 

@@ -49,7 +49,8 @@ const navegador = {
   }
 }
 
-// Currículos na pasta local ~/Documentos/Jobsmith/curriculos (ver src/main/curriculos.ts).
+// Currículos na pasta Jobsmith/curriculos, dentro da pasta Documentos do sistema
+// (ver src/main/curriculos.ts).
 // As funções que alteram a lista devolvem a lista atualizada, já na ordem salva.
 const curriculos = {
   pasta: (): Promise<string> => ipcRenderer.invoke('curriculos:pasta'),
@@ -64,14 +65,8 @@ const curriculos = {
 const api = {
   navegador,
   curriculos,
-  ping: (): Promise<string> => ipcRenderer.invoke('ping'),
   setTheme: (theme: 'light' | 'dark' | 'system'): Promise<void> =>
-    ipcRenderer.invoke('theme:set', theme),
-  versions: {
-    electron: process.versions.electron,
-    chrome: process.versions.chrome,
-    node: process.versions.node
-  }
+    ipcRenderer.invoke('theme:set', theme)
 }
 
 export type Api = typeof api

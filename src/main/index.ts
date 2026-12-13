@@ -18,7 +18,8 @@ function createWindow(): void {
 
   criarNavegador(win)
 
-  // Sem menu, o atalho padrão do DevTools some: F12 / Ctrl+Shift+I abrem em desenvolvimento
+  // Sem menu, o atalho padrão do DevTools some. Rodando pelo código-fonte (`npm run dev` ou
+  // `npm start`), F12 / Ctrl+Shift+I abrem o DevTools. No app empacotado, não.
   if (!app.isPackaged) {
     win.webContents.on('before-input-event', (event, input) => {
       const devtools =
@@ -37,7 +38,8 @@ function createWindow(): void {
     return { action: 'deny' }
   })
 
-  // Em dev, carrega o servidor do Vite (hot reload); em produção, o HTML gerado
+  // Com `npm run dev`, carrega o servidor do Vite (hot reload). Compilado (`npm start`, e no
+  // futuro o app empacotado), carrega o HTML gerado em `out/`.
   if (process.env['ELECTRON_RENDERER_URL']) {
     win.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {
@@ -59,7 +61,6 @@ function configurarMenu(): void {
 
 app.whenReady().then(() => {
   configurarMenu()
-  ipcMain.handle('ping', () => 'pong')
   registrarIpcNavegador()
   registrarIpcCurriculos()
   ipcMain.handle('theme:set', (_event, theme: unknown) => {

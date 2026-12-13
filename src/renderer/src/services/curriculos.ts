@@ -1,5 +1,5 @@
-// Currículos da pessoa. Ficam numa pasta local (~/Documentos/Jobsmith/curriculos),
-// lida e gravada pelo processo principal do Electron via window.api.
+// Currículos da pessoa. Ficam na pasta Jobsmith/curriculos, dentro da pasta Documentos do
+// sistema, lida e gravada pelo processo principal do Electron via window.api.
 // O primeiro da lista é o currículo padrão.
 // As funções que alteram a lista devolvem a lista atualizada, já na ordem salva.
 
