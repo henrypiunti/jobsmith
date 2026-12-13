@@ -1,8 +1,14 @@
-# MVP Vagas
+# Jobsmith
 
 > Fonte única de instruções para assistentes de IA (Claude, Gemini, Codex, Cursor...). `CLAUDE.md` e `GEMINI.md` apenas importam este arquivo: **edite somente aqui.**
 
-App desktop de vagas feito com **Electron + React 19 + TypeScript**, usando electron-vite.
+**Jobsmith** é o nome do projeto (open source). O nome é em inglês; os textos da interface continuam em pt-BR.
+
+App desktop que centraliza vagas, feito com **Electron + React 19 + TypeScript**, usando electron-vite:
+
+- **Vagas** chegam por integrações com APIs ou são criadas pela própria pessoa no app, com o **navegador integrado**, quando não há API.
+- A pessoa **seleciona as vagas que lhe interessam**.
+- O **Claude Code** instalado na máquina da pessoa lê o currículo dela (numa pasta local) e a descrição de cada vaga, e gera uma **versão adaptada do currículo** para a vaga, sem inventar experiências e sem sobrescrever o original.
 
 ## Regras de trabalho
 

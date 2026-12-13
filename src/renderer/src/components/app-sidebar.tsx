@@ -124,7 +124,7 @@ export function AppSidebar({ page, onNavigate }: AppSidebarProps) {
                 <Briefcase className="size-4" />
               </div>
               <span className="truncate font-semibold tracking-tight group-data-[collapsible=icon]:hidden">
-                MVP Vagas
+                Jobsmith
               </span>
             </div>
           </SidebarMenuItem>

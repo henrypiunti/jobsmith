@@ -1,7 +1,8 @@
 {
-  "name": "mvp-vagas",
+  "name": "jobsmith",
+  "productName": "Jobsmith",
   "version": "1.0.0",
-  "description": "Hello World!",
+  "description": "App desktop que centraliza vagas e adapta o currículo para cada uma com o Claude Code",
   "license": "ISC",
   "author": "Henry Piunti",
   "main": "out/main/index.js",
