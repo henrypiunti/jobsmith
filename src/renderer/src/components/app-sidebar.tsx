@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bookmark, Bot, Briefcase, ChevronRight, Settings, User as UserIcon, type LucideIcon } from 'lucide-react'
+import { Anvil, Bookmark, Bot, Briefcase, ChevronRight, Settings, User as UserIcon, type LucideIcon } from 'lucide-react'
 import {
   Sidebar,
   SidebarContent,
@@ -79,34 +79,52 @@ export function AppSidebar({ page, onNavigate }: AppSidebarProps) {
                 onNavigate(itemPage)
                 if (children && !childActive) toggleGroup(itemPage)
               }}
-              className="data-[active=true]:text-sidebar-primary"
+              className="transition-[width,height,padding,color,background-color] duration-150 data-[active=true]:[&>svg:first-child]:text-sidebar-primary"
             >
               <Icon />
               <span>{label}</span>
               {children && (
                 <ChevronRight
-                  className={cn('ml-auto transition-transform duration-200', open && 'rotate-90')}
+                  className={cn(
+                    'ml-auto transition-transform duration-300 ease-out-expo',
+                    open && 'rotate-90'
+                  )}
                 />
               )}
             </SidebarMenuButton>
 
-            {children && open && (
-              <SidebarMenuSub>
-                {children.map(({ page: childPage, label: childLabel, icon: ChildIcon }) => (
-                  <SidebarMenuSubItem key={childPage}>
-                    <SidebarMenuSubButton
-                      asChild
-                      isActive={page === childPage}
-                      className="data-[active=true]:text-sidebar-primary"
-                    >
-                      <button type="button" className="w-full" onClick={() => onNavigate(childPage)}>
-                        <ChildIcon />
-                        <span>{childLabel}</span>
-                      </button>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuSubItem>
-                ))}
-              </SidebarMenuSub>
+            {/* Sub-itens abrem e fecham deslizando (grid de 0fr para 1fr); fechados, saem do foco */}
+            {children && (
+              <div
+                inert={!open}
+                className={cn(
+                  'grid transition-[grid-template-rows,opacity] duration-300 ease-out-expo',
+                  open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                )}
+              >
+                <div className="min-h-0 overflow-hidden">
+                  <SidebarMenuSub>
+                    {children.map(({ page: childPage, label: childLabel, icon: ChildIcon }) => (
+                      <SidebarMenuSubItem key={childPage}>
+                        <SidebarMenuSubButton
+                          asChild
+                          isActive={page === childPage}
+                          className="data-[active=true]:font-medium data-[active=true]:[&>svg]:text-sidebar-primary"
+                        >
+                          <button
+                            type="button"
+                            className="w-full transition-colors duration-200"
+                            onClick={() => onNavigate(childPage)}
+                          >
+                            <ChildIcon />
+                            <span>{childLabel}</span>
+                          </button>
+                        </SidebarMenuSubButton>
+                      </SidebarMenuSubItem>
+                    ))}
+                  </SidebarMenuSub>
+                </div>
+              </div>
             )}
           </SidebarMenuItem>
         )
@@ -116,12 +134,14 @@ export function AppSidebar({ page, onNavigate }: AppSidebarProps) {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader>
+      <SidebarHeader className="h-12 justify-center border-b border-sidebar-border py-0">
         <SidebarMenu>
           <SidebarMenuItem>
-            <div className="flex h-12 items-center justify-center px-2">
-              <span className="truncate font-semibold tracking-tight group-data-[collapsible=icon]:hidden">
-                Jobsmith
+            {/* Marca: bigorna na cor de destaque + nome em mono */}
+            <div className="flex h-9 items-center gap-2 px-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+              <Anvil className="size-4 shrink-0 text-sidebar-primary" aria-hidden="true" />
+              <span className="truncate font-mono text-sm font-medium tracking-tight group-data-[collapsible=icon]:hidden">
+                jobsmith
               </span>
             </div>
           </SidebarMenuItem>

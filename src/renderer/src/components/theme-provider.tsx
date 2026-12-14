@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 
 export type Theme = 'light' | 'dark' | 'system'
 type ResolvedTheme = 'light' | 'dark'
@@ -52,7 +53,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const setTheme = (next: Theme) => {
     localStorage.setItem(STORAGE_KEY, next)
-    setThemeState(next)
+    const resolved = resolve(next)
+    const trocar = () => {
+      apply(resolved)
+      flushSync(() => {
+        setThemeState(next)
+        setResolvedTheme(resolved)
+      })
+    }
+    // Se as cores mudam, faz uma transição cruzada curta em vez de trocar de uma vez
+    if (resolved === resolvedTheme || !document.startViewTransition) trocar()
+    else document.startViewTransition(trocar)
   }
 
   return (

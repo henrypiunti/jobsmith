@@ -22,7 +22,12 @@ export function ThemeToggle({ className }: { className?: string }) {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className={className} aria-label="Alterar tema">
-          {resolvedTheme === 'dark' ? <Moon className="size-4" /> : <Sun className="size-4" />}
+          {/* key: o ícone novo entra com animação a cada troca */}
+          {resolvedTheme === 'dark' ? (
+            <Moon key="lua" className="size-4 animate-destacar" />
+          ) : (
+            <Sun key="sol" className="size-4 animate-destacar" />
+          )}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-36">
