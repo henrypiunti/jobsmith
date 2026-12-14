@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   ArrowRight,
   ExternalLink,
-  Globe,
   PanelRightClose,
   PanelRightOpen,
   RotateCw,
@@ -137,7 +136,20 @@ export default function Navegador({ onFechar, onVerSelecionadas }: NavegadorProp
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <form onSubmit={navegar} className="flex shrink-0 items-center gap-1 border-b px-3 py-2">
+      <form
+        onSubmit={navegar}
+        className="relative flex shrink-0 items-center gap-1 border-b px-3 py-2"
+      >
+        {/* Barra de carregamento da página, sobre a borda inferior da barra de endereço */}
+        {estado.carregando && (
+          <div
+            className="absolute inset-x-0 -bottom-px h-0.5 animate-aparecer overflow-hidden"
+            role="progressbar"
+            aria-label="Carregando página"
+          >
+            <div className="h-full w-2/5 animate-progresso rounded-full bg-primary" />
+          </div>
+        )}
         <Button
           type="button"
           variant="ghost"
@@ -212,28 +224,32 @@ export default function Navegador({ onFechar, onVerSelecionadas }: NavegadorProp
             <img src={foto} alt="" aria-hidden="true" className="absolute inset-0 size-full" />
           )}
           {!temPagina && (
-            <div className="mx-auto flex h-full max-w-2xl flex-col items-center justify-center gap-6 p-8 text-center">
-              <div className="flex size-11 items-center justify-center rounded-xl bg-muted">
-                <Globe className="size-5 text-muted-foreground" />
-              </div>
-              <div className="space-y-1">
-                <h2 className="text-lg font-semibold tracking-tight">Navegador integrado</h2>
-                <p className="text-sm text-muted-foreground">
-                  Busque vagas em qualquer site. Digite um endereço acima ou comece por um destes:
+            <div className="mx-auto flex h-full max-w-xl flex-col justify-center gap-6 p-8">
+              <div className="space-y-2">
+                <h2 className="text-xl font-semibold tracking-tight">
+                  Encontre uma vaga em qualquer site
+                </h2>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  Digite um endereço na barra acima ou comece por um destes. Abriu a vaga? Clique
+                  num campo do painel ao lado e selecione o texto na página para preenchê-lo.
                 </p>
               </div>
-              <div className="flex flex-wrap justify-center gap-2">
+              <ul className="divide-y rounded-md border bg-card">
                 {sites.map((site) => (
-                  <Button
-                    key={site.url}
-                    variant="outline"
-                    size="sm"
-                    onClick={() => navegador.navegar(site.url)}
-                  >
-                    {site.nome}
-                  </Button>
+                  <li key={site.url}>
+                    <button
+                      type="button"
+                      onClick={() => navegador.navegar(site.url)}
+                      className="flex w-full items-center justify-between gap-4 px-4 py-2.5 text-left text-sm transition-colors duration-150 hover:bg-accent/60 focus-visible:bg-accent/60 focus-visible:outline-none"
+                    >
+                      <span className="font-medium">{site.nome}</span>
+                      <span className="truncate font-mono text-[11px] text-muted-foreground">
+                        {site.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}
+                      </span>
+                    </button>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
           )}
         </div>

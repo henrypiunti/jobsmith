@@ -202,7 +202,7 @@ export function PainelNovaVaga({ url, onVerSelecionadas }: PainelNovaVagaProps) 
   }
 
   return (
-    <aside className="flex w-96 shrink-0 flex-col border-l bg-background">
+    <aside className="flex w-96 shrink-0 animate-in flex-col border-l bg-card duration-200 ease-out-expo fade-in slide-in-from-right-2">
       <div className="space-y-1 border-b px-6 py-4">
         <h2 className="font-semibold tracking-tight">Nova vaga</h2>
         <p className="text-sm text-muted-foreground">
@@ -220,10 +220,11 @@ export function PainelNovaVaga({ url, onVerSelecionadas }: PainelNovaVagaProps) 
         <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
           {salva && (
             <div
+              key={salva.titulo + salva.empresa}
               role="status"
-              className="flex items-start gap-3 rounded-lg border bg-muted/40 p-3 text-sm"
+              className="flex animate-surgir items-start gap-3 rounded-lg border bg-muted/40 p-3 text-sm"
             >
-              <CircleCheck className="mt-0.5 size-4 shrink-0 text-primary" />
+              <CircleCheck className="mt-0.5 size-4 shrink-0 animate-destacar text-primary delay-100" />
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="font-medium">Vaga salva</p>
                 <p className="truncate text-muted-foreground">
@@ -415,7 +416,7 @@ function Campo({ id, label, obrigatorio, erro, campo, ativo, children }: CampoPr
           )}
         </Label>
         {ativo && (
-          <span className="truncate text-xs text-primary" role="status">
+          <span className="animate-aparecer truncate text-xs text-primary" role="status">
             Selecione o texto na página
           </span>
         )}
@@ -427,7 +428,7 @@ function Campo({ id, label, obrigatorio, erro, campo, ativo, children }: CampoPr
         'aria-required': obrigatorio || undefined
       })}
       {erro && (
-        <p id={erroId} className="text-xs text-destructive">
+        <p id={erroId} className="animate-aparecer text-xs text-destructive">
           {erro}
         </p>
       )}
