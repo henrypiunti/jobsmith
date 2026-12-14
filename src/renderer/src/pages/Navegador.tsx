@@ -21,9 +21,31 @@ interface NavegadorProps {
   onVerSelecionadas: () => void
 }
 
-// Menus, dicas e selects do Radix são renderizados direto no <body>, fora do #root
-const overlayAberto = () =>
-  [...document.body.children].some((el) => el.id !== 'root' && el.tagName !== 'SCRIPT')
+// Menus, dicas, selects e diálogos do Radix são renderizados direto no <body>, fora do #root.
+// Só importa o que fica por cima da área da página: um select no painel ao lado não cobre o
+// site, e congelar a página por causa dele só faria a tela piscar.
+// Dicas (tooltips) nunca congelam: aparecem e somem a cada passada do mouse (ex.: na sidebar
+// recolhida) e cada troca pela foto e de volta piscaria a página. Ficam atrás do site.
+const overlayCobre = (area: DOMRect) =>
+  [...document.body.children].some((el) => {
+    if (el.id === 'root' || el.tagName === 'SCRIPT') return false
+    if (el.querySelector('[data-slot=tooltip-content]')) return false
+    const r = el.getBoundingClientRect()
+    return (
+      r.width > 0 &&
+      r.height > 0 &&
+      r.left < area.right &&
+      r.right > area.left &&
+      r.top < area.bottom &&
+      r.bottom > area.top
+    )
+  })
+
+/** Espera o React aplicar a mudança e o navegador pintar o quadro seguinte */
+const proximoQuadro = () =>
+  new Promise<void>((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+  )
 
 // Endereço digitado → URL: com esquema, usa direto; parece domínio, completa com https://;
 // senão, pesquisa no Google
@@ -102,22 +124,41 @@ export default function Navegador({ onFechar, onVerSelecionadas }: NavegadorProp
     let congelada = false
     let pedido = 0 // descarta respostas de pedidos anteriores
     const sincronizar = () => {
-      const deveCongelar = overlayAberto()
+      const deveCongelar = overlayCobre(area.getBoundingClientRect())
       if (deveCongelar === congelada) return
       congelada = deveCongelar
       const atual = ++pedido
       if (deveCongelar) {
-        navegador.congelar().then((imagem) => {
-          if (atual === pedido && imagem) setFoto(imagem)
+        // A foto entra primeiro e só depois a página real sai: nunca fica um quadro vazio
+        navegador.congelar().then(async (imagem) => {
+          if (atual !== pedido || !imagem) return
+          const img = new Image()
+          img.src = imagem
+          await img.decode().catch(() => {})
+          if (atual !== pedido) return
+          setFoto(imagem)
+          await proximoQuadro()
+          if (atual === pedido) navegador.ocultar()
         })
       } else {
-        navegador.mostrar(limites()).then(() => {
+        // A página real volta por cima da foto; a foto sai só depois que ela já apareceu
+        navegador.mostrar(limites()).then(async () => {
+          await proximoQuadro()
           if (atual === pedido) setFoto(null)
         })
       }
     }
-    const menus = new MutationObserver(sincronizar)
-    menus.observe(document.body, { childList: true })
+    // Novos menus no <body> e mudanças de posição deles (o Radix posiciona depois de montar)
+    const raiz = document.getElementById('root')
+    const menus = new MutationObserver((mudancas) => {
+      if (mudancas.some((m) => !raiz?.contains(m.target))) sincronizar()
+    })
+    menus.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['style', 'data-state']
+    })
 
     return () => {
       observer.disconnect()

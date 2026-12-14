@@ -101,12 +101,13 @@ class Navegador {
 
   // Menus e dicas do React não aparecem por cima da página nativa. Enquanto um estiver
   // aberto, a tela mostra uma foto da página (mesma aparência) e a página real sai.
+  // Aqui só se tira a foto: a tela tira a página real (ocultar) depois de pintar a foto,
+  // para nunca aparecer um quadro vazio entre as duas.
   async congelar(): Promise<string | null> {
     if (!this.view || !this.visivel) return null
     const geracao = ++this.geracao
     const foto = await this.view.webContents.capturePage()
     if (geracao !== this.geracao) return null // a tela pediu para mostrar no meio do caminho
-    this.ocultar()
     return foto.toDataURL()
   }
 
