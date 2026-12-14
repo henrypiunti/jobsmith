@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Plus, Sparkles, X } from 'lucide-react'
+import { Loader2, Plus, X } from 'lucide-react'
+import { Secao } from '@/components/secao'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -77,59 +78,79 @@ export function Skills() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <h3 className="font-semibold tracking-tight">Skills</h3>
-          <p className="text-sm text-muted-foreground">
-            Extraídas do currículo padrão pelo Claude Code. Usadas para filtrar as vagas.
-          </p>
-        </div>
-        <Button onClick={extrair} disabled={extraindo}>
-          <Sparkles className="size-4" />
-          {extraindo ? 'Extraindo...' : 'Extrair do currículo'}
+    <Secao
+      titulo="Skills"
+      descricao="Lidas do currículo padrão pelo Claude Code. Servem para filtrar as vagas."
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" onClick={extrair} disabled={extraindo}>
+          {extraindo && <Loader2 className="animate-spin" />}
+          {extraindo ? 'Lendo o currículo...' : 'Extrair do currículo'}
         </Button>
+        <form onSubmit={adicionar} className="flex min-w-0 flex-1 gap-2 sm:max-w-xs">
+          <Input
+            value={novaSkill}
+            onChange={(event) => setNovaSkill(event.target.value)}
+            placeholder="Adicionar à mão, ex.: Docker"
+            aria-label="Nome da skill"
+            maxLength={60}
+          />
+          <Button
+            type="submit"
+            variant="ghost"
+            size="icon"
+            disabled={!novaSkill.trim()}
+            aria-label="Adicionar skill"
+          >
+            <Plus />
+          </Button>
+        </form>
       </div>
 
       {extraindo && (
-        <p className="text-sm text-muted-foreground" role="status">
-          O Claude Code está lendo o currículo. Isso pode levar alguns minutos.
-        </p>
+        <div className="max-w-md space-y-2" role="status">
+          <p className="text-sm text-muted-foreground">
+            O Claude Code está lendo o currículo. Isso pode levar alguns minutos.
+          </p>
+          <div className="h-0.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+            <div className="h-full w-2/5 animate-progresso bg-primary" />
+          </div>
+        </div>
       )}
       {aviso && (
-        <p className="text-sm text-muted-foreground" role="status">
+        <p className="animate-aparecer text-sm text-muted-foreground" role="status">
           {aviso}
         </p>
       )}
       {erro && (
-        <p className="text-sm text-destructive" role="alert">
+        <p className="animate-aparecer text-sm text-destructive" role="alert">
           {erro}
         </p>
       )}
 
       {skills === undefined ? (
-        <div className="flex flex-wrap gap-2">
-          <Skeleton className="h-6 w-16 rounded-full" />
-          <Skeleton className="h-6 w-20 rounded-full" />
-          <Skeleton className="h-6 w-14 rounded-full" />
+        <div className="flex flex-wrap gap-1.5">
+          <Skeleton className="h-6 w-16" />
+          <Skeleton className="h-6 w-20" />
+          <Skeleton className="h-6 w-14" />
         </div>
       ) : skills.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-8 text-center">
-          <p className="font-medium">Nenhuma skill ainda</p>
-          <p className="text-sm text-muted-foreground">
-            Extraia do currículo padrão ou adicione à mão.
-          </p>
-        </div>
+        <p className="text-sm text-muted-foreground">
+          Nenhuma skill ainda. Extraia do currículo padrão ou adicione à mão.
+        </p>
       ) : (
-        <ul className="flex flex-wrap gap-2">
+        <ul className="flex flex-wrap gap-1.5" aria-label="Suas skills">
           {skills.map((skill) => (
             <li key={skill.id}>
-              <Badge variant="secondary" className="gap-0.5 py-0.5 pr-0.5 pl-2.5 text-sm font-normal">
+              <Badge
+                variant="outline"
+                className="gap-0.5 bg-card py-0.5 pr-0.5 pl-2 text-[13px] font-normal"
+              >
                 {skill.nome}
                 <button
                   type="button"
                   onClick={() => remover(skill)}
-                  className="flex size-5 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-background hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                  className="flex size-5 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
                   aria-label={`Remover ${skill.nome}`}
                 >
                   <X />
@@ -139,20 +160,6 @@ export function Skills() {
           ))}
         </ul>
       )}
-
-      <form onSubmit={adicionar} className="flex max-w-sm gap-2">
-        <Input
-          value={novaSkill}
-          onChange={(event) => setNovaSkill(event.target.value)}
-          placeholder="Adicionar skill, ex.: Docker"
-          aria-label="Nome da skill"
-          maxLength={60}
-        />
-        <Button type="submit" variant="outline" disabled={!novaSkill.trim()}>
-          <Plus className="size-4" />
-          Adicionar
-        </Button>
-      </form>
-    </div>
+    </Secao>
   )
 }

@@ -5,36 +5,15 @@ import { Skills } from '@/components/perfil/skills'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Separator } from '@/components/ui/separator'
+import { Secao } from '@/components/secao'
 import { obterPerfil, salvarPerfil, type Perfil as DadosPerfil } from '@/services/perfil'
 
 export default function Perfil() {
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-8 p-8">
-      <div className="space-y-1">
-        <h2 className="text-2xl font-semibold tracking-tight">Perfil</h2>
-        <p className="text-sm text-muted-foreground">Seus dados e os currículos usados pelo app.</p>
-      </div>
-
-      <section className="space-y-6">
-        <div className="space-y-1">
-          <h3 className="font-semibold tracking-tight">Dados pessoais</h3>
-          <p className="text-sm text-muted-foreground">Como você quer ser identificado no app.</p>
-        </div>
-        <DadosPessoais />
-      </section>
-
-      <Separator />
-
-      <section>
-        <Curriculos />
-      </section>
-
-      <Separator />
-
-      <section>
-        <Skills />
-      </section>
+    <div className="mx-auto w-full max-w-4xl px-8 py-2">
+      <DadosPessoais />
+      <Curriculos />
+      <Skills />
     </div>
   )
 }
@@ -87,43 +66,52 @@ function DadosPessoais() {
   }
 
   return (
-    <form onSubmit={salvar} className="max-w-xl space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
-          <Label htmlFor="perfil-nome">Nome</Label>
-          <Input
-            id="perfil-nome"
-            value={nome}
-            onChange={(event) => setNome(event.target.value)}
-            placeholder={carregando ? 'Carregando...' : 'Seu nome'}
-            autoComplete="given-name"
-            disabled={carregando}
-          />
+    <Secao titulo="Dados pessoais" descricao="Como você quer ser chamado no app.">
+      <form onSubmit={salvar} className="max-w-lg space-y-5">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="perfil-nome">Nome</Label>
+            <Input
+              id="perfil-nome"
+              value={nome}
+              onChange={(event) => setNome(event.target.value)}
+              placeholder={carregando ? 'Carregando...' : 'Seu nome'}
+              autoComplete="given-name"
+              disabled={carregando}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="perfil-sobrenome">Sobrenome</Label>
+            <Input
+              id="perfil-sobrenome"
+              value={sobrenome}
+              onChange={(event) => setSobrenome(event.target.value)}
+              placeholder={carregando ? 'Carregando...' : 'Seu sobrenome'}
+              autoComplete="family-name"
+              disabled={carregando}
+            />
+          </div>
         </div>
-        <div className="space-y-2">
-          <Label htmlFor="perfil-sobrenome">Sobrenome</Label>
-          <Input
-            id="perfil-sobrenome"
-            value={sobrenome}
-            onChange={(event) => setSobrenome(event.target.value)}
-            placeholder={carregando ? 'Carregando...' : 'Seu sobrenome'}
-            autoComplete="family-name"
-            disabled={carregando}
-          />
-        </div>
-      </div>
 
-      <div className="flex items-center gap-3">
-        <Button type="submit" disabled={!alterado || salvando}>
-          {salvando ? 'Salvando...' : 'Salvar'}
-        </Button>
-        {confirmacao && (
-          <span className="flex items-center gap-1.5 text-sm text-muted-foreground" role="status">
-            <Check className="size-4" />
-            Alterações salvas
-          </span>
-        )}
-      </div>
-    </form>
+        <div className="flex items-center gap-3">
+          <Button
+            type="submit"
+            variant={alterado ? 'default' : 'outline'}
+            disabled={!alterado || salvando}
+          >
+            {salvando ? 'Salvando...' : 'Salvar'}
+          </Button>
+          {confirmacao && (
+            <span
+              className="flex animate-aparecer items-center gap-1.5 text-sm text-muted-foreground"
+              role="status"
+            >
+              <Check className="size-4 animate-destacar" />
+              Alterações salvas
+            </span>
+          )}
+        </div>
+      </form>
+    </Secao>
   )
 }

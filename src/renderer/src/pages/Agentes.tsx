@@ -1,8 +1,7 @@
 import { useEffect, useState, type ComponentType } from 'react'
 import { ContaClaude } from '@/components/agentes/conta-claude'
 import { ClaudeLogo } from '@/components/logos/claude-logo'
-import { Label } from '@/components/ui/label'
-import { Separator } from '@/components/ui/separator'
+import { Secao } from '@/components/secao'
 import {
   Select,
   SelectContent,
@@ -45,39 +44,36 @@ export default function Agentes() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-8 p-8">
-      <div className="space-y-1">
-        <h2 className="text-2xl font-semibold tracking-tight">Agentes</h2>
-        <p className="text-sm text-muted-foreground">
-          Escolha o agente de IA usado por padrão no app.
-        </p>
-      </div>
+    <div className="mx-auto w-full max-w-4xl px-8 py-2">
+      <Secao
+        titulo="Agente padrão"
+        descricao="A IA que lê seu currículo e a vaga e escreve a versão adaptada."
+      >
+        <div className="max-w-sm">
+          <Select
+            value={agentePadrao ?? ''}
+            onValueChange={alterarAgentePadrao}
+            disabled={carregando}
+          >
+            <SelectTrigger aria-label="Agente padrão" className="w-full">
+              <SelectValue placeholder={carregando ? 'Carregando...' : 'Selecione um agente'} />
+            </SelectTrigger>
+            <SelectContent>
+              {agentes.map((agente) => {
+                const Logo = LOGOS[agente.id]
+                return (
+                  <SelectItem key={agente.id} value={agente.id}>
+                    {Logo && <Logo className="size-4" />}
+                    {agente.nome}
+                  </SelectItem>
+                )
+              })}
+            </SelectContent>
+          </Select>
+        </div>
+      </Secao>
 
-      <div className="max-w-sm space-y-2">
-        <Label htmlFor="agente-padrao">Agente padrão</Label>
-        <Select value={agentePadrao ?? ''} onValueChange={alterarAgentePadrao} disabled={carregando}>
-          <SelectTrigger id="agente-padrao" className="w-full">
-            <SelectValue placeholder={carregando ? 'Carregando...' : 'Selecione um agente'} />
-          </SelectTrigger>
-          <SelectContent>
-            {agentes.map((agente) => {
-              const Logo = LOGOS[agente.id]
-              return (
-                <SelectItem key={agente.id} value={agente.id}>
-                  {Logo && <Logo className="size-4" />}
-                  {agente.nome}
-                </SelectItem>
-              )
-            })}
-          </SelectContent>
-        </Select>
-      </div>
-
-      <Separator />
-
-      <section>
-        <ContaClaude />
-      </section>
+      <ContaClaude />
     </div>
   )
 }

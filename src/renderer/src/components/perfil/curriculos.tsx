@@ -18,7 +18,8 @@ import {
   verticalListSortingStrategy
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { FileText, FolderOpen, GripVertical, Trash2, Upload } from 'lucide-react'
+import { FolderOpen, GripVertical, Loader2, Trash2, Upload } from 'lucide-react'
+import { Secao } from '@/components/secao'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -79,48 +80,42 @@ export function Curriculos() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <h3 className="font-semibold tracking-tight">Seus currículos</h3>
-          <p className="text-sm text-muted-foreground">
-            Arraste para definir a prioridade. O primeiro da lista é o currículo padrão.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => abrirPastaCurriculos()}>
-            <FolderOpen className="size-4" />
-            Abrir pasta
-          </Button>
-          <Button onClick={importar} disabled={importando}>
-            <Upload className="size-4" />
-            {importando ? 'Importando...' : 'Importar currículos'}
-          </Button>
-        </div>
+    <Secao
+      titulo="Currículos"
+      descricao="Arraste para definir a prioridade. O primeiro é o padrão: é dele que saem as skills e as versões adaptadas."
+    >
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={importar} disabled={importando}>
+          {importando ? <Loader2 className="animate-spin" /> : <Upload />}
+          {importando ? 'Importando...' : 'Importar currículos'}
+        </Button>
+        <Button variant="outline" onClick={() => abrirPastaCurriculos()}>
+          <FolderOpen />
+          Abrir pasta
+        </Button>
       </div>
 
       {erro && (
-        <p className="text-sm text-destructive" role="alert">
+        <p className="animate-aparecer text-sm text-destructive" role="alert">
           {erro}
         </p>
       )}
 
       {curriculos === undefined ? (
-        <div className="space-y-2">
-          <Skeleton className="h-16 w-full rounded-lg" />
-          <Skeleton className="h-16 w-full rounded-lg" />
+        <div className="divide-y rounded-md border">
+          <div className="p-3">
+            <Skeleton className="h-9 w-full" />
+          </div>
+          <div className="p-3">
+            <Skeleton className="h-9 w-full" />
+          </div>
         </div>
       ) : curriculos.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed p-10 text-center">
-          <div className="flex size-11 items-center justify-center rounded-xl bg-muted">
-            <FileText className="size-5 text-muted-foreground" />
-          </div>
-          <div className="space-y-1">
-            <p className="font-medium">Nenhum currículo ainda</p>
-            <p className="text-sm text-muted-foreground">
-              Importe arquivos PDF, DOCX, Markdown ou texto.
-            </p>
-          </div>
+        <div className="rounded-md border border-dashed px-4 py-6 text-sm">
+          <p className="font-medium">Nenhum currículo ainda</p>
+          <p className="text-muted-foreground">
+            Importe arquivos PDF, DOCX, Markdown ou texto. O original nunca é alterado.
+          </p>
         </div>
       ) : (
         <ListaOrdenavel
@@ -140,7 +135,7 @@ export function Curriculos() {
           Os arquivos ficam em <span className="font-mono">{pasta}</span>
         </p>
       )}
-    </div>
+    </Secao>
   )
 }
 
@@ -195,7 +190,7 @@ function ListaOrdenavel({ curriculos, onReordenar, onRemover }: ListaOrdenavelPr
         items={curriculos.map((curriculo) => curriculo.nome)}
         strategy={verticalListSortingStrategy}
       >
-        <ul className="space-y-2">
+        <ul className="divide-y rounded-md border bg-card">
           {curriculos.map((curriculo, indice) => (
             <ItemCurriculo
               key={curriculo.nome}
@@ -235,9 +230,10 @@ function ItemCurriculo({ curriculo, padrao, onRemover }: ItemCurriculoProps) {
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
-        'relative flex items-center gap-3 rounded-lg border bg-card p-3 pr-2',
-        padrao && 'border-primary/40',
-        isDragging && 'z-10 shadow-sm'
+        'relative flex items-center gap-2 bg-card py-2 pr-2 pl-1',
+        // Arrastando: a linha "levanta" (scale soma ao transform do dnd-kit sem brigar)
+        'transition-[scale,box-shadow] duration-150 ease-out',
+        isDragging && 'z-10 scale-[1.01] rounded-md shadow-sm ring-1 ring-border'
       )}
     >
       <button
@@ -251,16 +247,16 @@ function ItemCurriculo({ curriculo, padrao, onRemover }: ItemCurriculoProps) {
         <GripVertical className="size-4" />
       </button>
 
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted">
-        <FileText className="size-4 text-muted-foreground" />
-      </div>
-
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <p className="truncate text-sm font-medium">{curriculo.nome}</p>
-          {padrao && <Badge>Padrão</Badge>}
+          {padrao && (
+            <Badge variant="outline" className="animate-destacar border-primary/40 text-primary">
+              Padrão
+            </Badge>
+          )}
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="font-mono text-[11px] text-muted-foreground">
           {extensao} · {formatarTamanho(curriculo.tamanho)} · alterado em{' '}
           {formatoData.format(curriculo.modificadoEm)}
         </p>

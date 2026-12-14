@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { FolderOpen } from 'lucide-react'
+import { Secao } from '@/components/secao'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
@@ -78,17 +78,12 @@ export function ContaClaude() {
   const semLogin = estado?.contas.filter((conta) => !conta.logado) ?? []
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-1">
-        <h3 className="font-semibold tracking-tight">Conta do Claude Code</h3>
-        <p className="text-sm text-muted-foreground">
-          O app usa a assinatura da conta escolhida, dentro dos limites dela.
-        </p>
-      </div>
-
-      <div className="flex max-w-2xl flex-wrap items-end gap-2">
-        <div className="min-w-0 flex-1 space-y-2">
-          <Label htmlFor="conta-claude">Conta</Label>
+    <Secao
+      titulo="Conta do Claude Code"
+      descricao="O app usa a assinatura da conta escolhida, dentro dos limites dela."
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="min-w-0 flex-1">
           <Select
             value={estado ? (estado.escolhida ?? AUTOMATICA) : ''}
             onValueChange={(valor) =>
@@ -96,7 +91,7 @@ export function ContaClaude() {
             }
             disabled={!estado || salvando}
           >
-            <SelectTrigger id="conta-claude" className="w-full">
+            <SelectTrigger aria-label="Conta do Claude Code" className="w-full">
               <SelectValue placeholder={carregando ? 'Verificando contas...' : 'Selecione uma conta'} />
             </SelectTrigger>
             <SelectContent>
@@ -122,18 +117,18 @@ export function ContaClaude() {
           onClick={() => aplicar(escolherPastaClaude)}
           disabled={!estado || salvando}
         >
-          <FolderOpen className="size-4" />
+          <FolderOpen />
           Outra pasta...
         </Button>
       </div>
 
       {erro && (
-        <p className="text-sm text-destructive" role="alert">
+        <p className="animate-aparecer text-sm text-destructive" role="alert">
           {erro}
         </p>
       )}
 
-      <div className="space-y-1 text-xs text-muted-foreground">
+      <div className="max-w-2xl space-y-1.5 text-xs leading-relaxed text-muted-foreground">
         <p>
           Na opção automática, o app usa a conta do ambiente em que foi aberto: pelo terminal, a
           da variável CLAUDE_CONFIG_DIR; pelo menu do sistema, normalmente a padrão (~/.claude).
@@ -146,6 +141,6 @@ export function ContaClaude() {
           </p>
         )}
       </div>
-    </div>
+    </Secao>
   )
 }
