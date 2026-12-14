@@ -30,3 +30,14 @@ export function formatarDataRelativa(iso: string): string {
 export function formatarData(iso: string): string {
   return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long' }).format(new Date(iso))
 }
+
+/** Versão curta, para colunas de lista. Ex.: "hoje", "ontem", "5 dias", "2 sem", "3 meses" */
+export function formatarDataCurta(iso: string): string {
+  const dias = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000)
+  if (dias <= 0) return 'hoje'
+  if (dias === 1) return 'ontem'
+  if (dias < 7) return `${dias} dias`
+  if (dias < 30) return `${Math.floor(dias / 7)} sem`
+  const meses = Math.floor(dias / 30)
+  return meses === 1 ? '1 mês' : `${meses} meses`
+}

@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bookmark, Globe, Undo2 } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { VagaCard } from '@/components/vagas/vaga-card'
-import { VagaDetalhes } from '@/components/vagas/vaga-detalhes'
+import { AvisoDesfazer } from '@/components/vagas/aviso-desfazer'
+import { VagaLinha } from '@/components/vagas/vaga-linha'
+import { abrirNoSite, VagaPainel } from '@/components/vagas/vaga-painel'
+import { useAtalhos } from '@/hooks/use-atalhos'
+import { useSelecao } from '@/hooks/use-selecao'
 import {
   listarSelecionadas,
   registrarInteresse,
@@ -11,17 +14,19 @@ import {
   type Vaga
 } from '@/services/vagas'
 
+/** Tempo para desfazer a remoção de uma vaga */
+const TEMPO_DESFAZER = 8000
+
 interface SelecionadasProps {
   onAbrirNavegador: () => void
 }
 
 export default function Selecionadas({ onAbrirNavegador }: SelecionadasProps) {
   const [vagas, setVagas] = useState<Vaga[]>()
-  const [selecionada, setSelecionada] = useState<Vaga | null>(null)
-  const [detalhesAberto, setDetalhesAberto] = useState(false)
   const [salvando, setSalvando] = useState(false)
   const [ultimaRemovida, setUltimaRemovida] = useState<Vaga | null>(null)
   const avisoTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const { selecionada, indice, selecionar, irPara } = useSelecao(vagas)
 
   function recarregar() {
     return listarSelecionadas().then(setVagas)
@@ -32,23 +37,17 @@ export default function Selecionadas({ onAbrirNavegador }: SelecionadasProps) {
     return () => clearTimeout(avisoTimer.current)
   }, [])
 
-  function abrirVaga(vaga: Vaga) {
-    setSelecionada(vaga)
-    setDetalhesAberto(true)
-  }
-
-  // Aqui toda vaga é de interesse: o botão do painel remove a vaga das Selecionadas
+  // Aqui toda vaga é de interesse: a ação do painel tira a vaga das Selecionadas
   async function removerSelecionada() {
-    if (!selecionada) return
+    if (!selecionada || salvando) return
     const vaga = selecionada
     setSalvando(true)
     try {
       await removerInteresse(vaga.id)
-      setDetalhesAberto(false)
       setVagas((atual) => atual?.filter((item) => item.id !== vaga.id))
       setUltimaRemovida(vaga)
       clearTimeout(avisoTimer.current)
-      avisoTimer.current = setTimeout(() => setUltimaRemovida(null), 8000)
+      avisoTimer.current = setTimeout(() => setUltimaRemovida(null), TEMPO_DESFAZER)
     } finally {
       setSalvando(false)
     }
@@ -56,90 +55,108 @@ export default function Selecionadas({ onAbrirNavegador }: SelecionadasProps) {
 
   async function desfazerRemocao() {
     if (!ultimaRemovida) return
+    const vaga = ultimaRemovida
     clearTimeout(avisoTimer.current)
-    await registrarInteresse(ultimaRemovida.id)
+    await registrarInteresse(vaga.id)
     setUltimaRemovida(null)
+    selecionar(vaga)
     await recarregar()
   }
+
+  useAtalhos({
+    j: () => irPara(indice + 1),
+    arrowdown: () => irPara(indice + 1),
+    k: () => irPara(indice - 1),
+    arrowup: () => irPara(indice - 1),
+    i: removerSelecionada,
+    z: desfazerRemocao,
+    o: () => selecionada && abrirNoSite(selecionada)
+  })
 
   const total = vagas?.length ?? 0
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-6 p-8">
-      <div className="flex items-center justify-between gap-4">
-        <p className="text-sm text-muted-foreground">
-          {vagas === undefined
-            ? 'Carregando vagas...'
-            : `${total} ${total === 1 ? 'vaga selecionada' : 'vagas selecionadas'} · mais recentes primeiro`}
-        </p>
-        <Button variant="outline" size="sm" onClick={onAbrirNavegador}>
-          <Globe />
-          Adicionar pelo navegador
-        </Button>
-      </div>
-
-      {ultimaRemovida && (
-        <div
-          role="status"
-          className="flex items-center justify-between gap-4 rounded-lg border bg-muted/40 py-1.5 pr-1.5 pl-4 text-sm"
-        >
-          <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
-            <Undo2 className="size-4 shrink-0" />
-            <span className="truncate">
-              Removida das selecionadas:{' '}
-              <span className="text-foreground">{ultimaRemovida.titulo}</span>
-            </span>
-          </span>
-          <Button variant="ghost" size="sm" onClick={desfazerRemocao}>
-            Desfazer
+    <div className="flex min-h-0 flex-1">
+      <section
+        aria-label="Vagas selecionadas"
+        className="relative flex w-[22rem] shrink-0 flex-col border-r xl:w-[26rem]"
+      >
+        <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b pr-2 pl-4">
+          <p className="text-sm">
+            {vagas === undefined ? (
+              <span className="text-muted-foreground">Carregando...</span>
+            ) : (
+              <>
+                <span className="font-mono tabular-nums">{total}</span>{' '}
+                <span className="text-muted-foreground">
+                  {total === 1 ? 'selecionada' : 'selecionadas'}
+                </span>
+              </>
+            )}
+          </p>
+          <Button variant="ghost" size="sm" onClick={onAbrirNavegador}>
+            <Plus />
+            Adicionar vaga
           </Button>
         </div>
-      )}
 
-      {vagas === undefined ? (
-        <div className="space-y-3">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="space-y-3 rounded-xl border p-5">
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-5 w-2/3" />
-              <Skeleton className="h-4 w-1/2" />
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {vagas === undefined ? (
+            <ul aria-busy="true" aria-label="Carregando vagas" className="divide-y">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <li key={i} className="space-y-2 px-4 py-3.5">
+                  <Skeleton className="h-3.5 w-3/4" />
+                  <Skeleton className="h-3 w-1/2" />
+                </li>
+              ))}
+            </ul>
+          ) : vagas.length > 0 ? (
+            <ul className="divide-y pb-16">
+              {vagas.map((vaga) => (
+                <li key={vaga.id}>
+                  <VagaLinha
+                    vaga={vaga}
+                    ativa={selecionada?.id === vaga.id}
+                    onClick={() => selecionar(vaga)}
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="space-y-1 px-4 py-8 text-sm">
+              <p className="font-medium">Nenhuma vaga selecionada</p>
+              <p className="text-muted-foreground">
+                Em Vagas, aperte <span className="font-mono">I</span> numa vaga que interessa.
+                Ou salve uma pelo navegador integrado.
+              </p>
             </div>
-          ))}
+          )}
         </div>
-      ) : vagas.length > 0 ? (
-        <ul className="space-y-3">
-          {vagas.map((vaga) => (
-            <li key={vaga.id}>
-              <VagaCard
-                vaga={vaga}
-                ativa={detalhesAberto && selecionada?.id === vaga.id}
-                onClick={() => abrirVaga(vaga)}
-              />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-16 text-center">
-          <Bookmark className="size-5 text-muted-foreground" />
-          <div className="space-y-1">
-            <p className="text-sm font-medium">Nenhuma vaga selecionada</p>
-            <p className="text-sm text-muted-foreground">
-              Marque interesse em uma vaga ou salve uma pelo navegador integrado.
-            </p>
-          </div>
-        </div>
-      )}
 
-      <VagaDetalhes
+        {ultimaRemovida && (
+          <AvisoDesfazer
+            key={ultimaRemovida.id}
+            duracao={TEMPO_DESFAZER}
+            onDesfazer={desfazerRemocao}
+          >
+            <span className="text-muted-foreground">Removida:</span> {ultimaRemovida.titulo}
+          </AvisoDesfazer>
+        )}
+      </section>
+
+      <VagaPainel
         vaga={selecionada}
-        open={detalhesAberto}
-        onOpenChange={setDetalhesAberto}
         interessado
         salvando={salvando}
         onToggleInteresse={removerSelecionada}
-        // "Pular vaga" só aparece para vagas sem interesse, o que não acontece nesta tela
-        pulando={false}
-        onPular={() => {}}
+        vazio={
+          vagas !== undefined && (
+            <p className="max-w-sm text-sm text-muted-foreground">
+              As vagas em que você marcar interesse aparecem aqui, prontas para o Claude Code
+              adaptar o currículo.
+            </p>
+          )
+        }
       />
     </div>
   )

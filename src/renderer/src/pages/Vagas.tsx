@@ -1,18 +1,12 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
-import { Briefcase, EyeOff, Globe } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious
-} from '@/components/ui/pagination'
-import { VagaCard } from '@/components/vagas/vaga-card'
-import { VagaDetalhes } from '@/components/vagas/vaga-detalhes'
-import { cn } from '@/lib/utils'
+import { AvisoDesfazer } from '@/components/vagas/aviso-desfazer'
+import { VagaLinha } from '@/components/vagas/vaga-linha'
+import { abrirNoSite, VagaPainel } from '@/components/vagas/vaga-painel'
+import { useAtalhos } from '@/hooks/use-atalhos'
+import { useSelecao } from '@/hooks/use-selecao'
 import {
   desfazerPularVaga,
   listarInteresses,
@@ -24,7 +18,9 @@ import {
   type Vaga
 } from '@/services/vagas'
 
-const PAGE_SIZE = 10
+const PAGE_SIZE = 20
+/** Tempo para desfazer o pulo de uma vaga */
+const TEMPO_DESFAZER = 8000
 
 interface VagasProps {
   onAbrirNavegador: () => void
@@ -35,13 +31,15 @@ export default function Vagas({ onAbrirNavegador }: VagasProps) {
   const [dados, setDados] = useState<PaginaVagas | null>(null)
   const [carregando, setCarregando] = useState(true)
   const [interesses, setInteresses] = useState<Set<string>>(new Set())
-  const [selecionada, setSelecionada] = useState<Vaga | null>(null)
-  const [detalhesAberto, setDetalhesAberto] = useState(false)
   const [salvando, setSalvando] = useState(false)
   const [pulando, setPulando] = useState(false)
   const [ultimaPulada, setUltimaPulada] = useState<Vaga | null>(null)
   const [versao, setVersao] = useState(0) // incrementar recarrega a lista
   const avisoTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  const itens = carregando ? undefined : dados?.items
+  const { selecionada, indice, selecionar, irPara, selecionarPosicaoNaProxima } =
+    useSelecao(itens)
 
   useEffect(() => {
     listarInteresses().then((ids) => setInteresses(new Set(ids)))
@@ -73,13 +71,21 @@ export default function Vagas({ onAbrirNavegador }: VagasProps) {
   const inicio = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1
   const fim = Math.min(page * PAGE_SIZE, total)
 
-  function abrirVaga(vaga: Vaga) {
-    setSelecionada(vaga)
-    setDetalhesAberto(true)
+  function trocarPagina(destino: number, posicao: 'primeira' | 'ultima' = 'primeira') {
+    if (destino < 1 || destino > totalPaginas || destino === page) return
+    selecionarPosicaoNaProxima(posicao === 'primeira' ? 0 : Number.MAX_SAFE_INTEGER)
+    setPage(destino)
+  }
+
+  // J/K passam para a página seguinte/anterior quando chegam ao fim/início da lista
+  function mover(delta: 1 | -1) {
+    if (irPara(indice + delta)) return
+    if (delta === 1) trocarPagina(page + 1, 'primeira')
+    else trocarPagina(page - 1, 'ultima')
   }
 
   async function alternarInteresse() {
-    if (!selecionada) return
+    if (!selecionada || salvando) return
     const id = selecionada.id
     const jaTem = interesses.has(id)
     setSalvando(true)
@@ -97,16 +103,15 @@ export default function Vagas({ onAbrirNavegador }: VagasProps) {
   }
 
   async function pular() {
-    if (!selecionada) return
+    if (!selecionada || pulando || interesses.has(selecionada.id)) return
     const vaga = selecionada
     setPulando(true)
     try {
       await pularVaga(vaga.id)
-      setDetalhesAberto(false)
-      setVersao((v) => v + 1)
+      setVersao((v) => v + 1) // a próxima vaga ocupa a posição da pulada
       setUltimaPulada(vaga)
       clearTimeout(avisoTimer.current)
-      avisoTimer.current = setTimeout(() => setUltimaPulada(null), 8000)
+      avisoTimer.current = setTimeout(() => setUltimaPulada(null), TEMPO_DESFAZER)
     } finally {
       setPulando(false)
     }
@@ -114,122 +119,145 @@ export default function Vagas({ onAbrirNavegador }: VagasProps) {
 
   async function desfazerPulo() {
     if (!ultimaPulada) return
+    const vaga = ultimaPulada
     clearTimeout(avisoTimer.current)
-    await desfazerPularVaga(ultimaPulada.id)
+    await desfazerPularVaga(vaga.id)
     setUltimaPulada(null)
+    selecionar(vaga) // volta a selecionar a vaga recuperada
     setVersao((v) => v + 1)
   }
 
-  function irPara(event: MouseEvent, destino: number) {
-    event.preventDefault()
-    if (destino >= 1 && destino <= totalPaginas && destino !== page) setPage(destino)
-  }
+  useAtalhos({
+    j: () => mover(1),
+    arrowdown: () => mover(1),
+    k: () => mover(-1),
+    arrowup: () => mover(-1),
+    i: alternarInteresse,
+    p: pular,
+    z: desfazerPulo,
+    o: () => selecionada && abrirNoSite(selecionada)
+  })
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-6 p-8">
-      <div className="flex items-center justify-between gap-4">
-        <p className="text-sm text-muted-foreground">
-          {carregando
-            ? 'Carregando vagas...'
-            : `${total} ${total === 1 ? 'vaga encontrada' : 'vagas encontradas'} · mais recentes primeiro`}
-        </p>
-        <Button variant="outline" size="sm" onClick={onAbrirNavegador}>
-          <Globe />
-          Abrir navegador integrado
-        </Button>
-      </div>
-
-      {ultimaPulada && (
-        <div
-          role="status"
-          className="flex items-center justify-between gap-4 rounded-lg border bg-muted/40 py-1.5 pr-1.5 pl-4 text-sm"
-        >
-          <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
-            <EyeOff className="size-4 shrink-0" />
-            <span className="truncate">
-              Vaga pulada: <span className="text-foreground">{ultimaPulada.titulo}</span>
-            </span>
-          </span>
-          <Button variant="ghost" size="sm" onClick={desfazerPulo}>
-            Desfazer
+    <div className="flex min-h-0 flex-1">
+      <section
+        aria-label="Lista de vagas"
+        className="relative flex w-[22rem] shrink-0 flex-col border-r xl:w-[26rem]"
+      >
+        <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b pr-2 pl-4">
+          <p className="text-sm">
+            {carregando ? (
+              <span className="text-muted-foreground">Carregando...</span>
+            ) : (
+              <>
+                <span className="font-mono tabular-nums">{total}</span>{' '}
+                <span className="text-muted-foreground">
+                  {total === 1 ? 'vaga nova' : 'vagas novas'}
+                </span>
+              </>
+            )}
+          </p>
+          <Button variant="ghost" size="sm" onClick={onAbrirNavegador}>
+            <Plus />
+            Adicionar vaga
           </Button>
         </div>
-      )}
 
-      {carregando ? (
-        <div className="space-y-3">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="space-y-3 rounded-xl border p-5">
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-5 w-2/3" />
-              <Skeleton className="h-4 w-1/2" />
-            </div>
-          ))}
-        </div>
-      ) : dados && dados.items.length > 0 ? (
-        <ul className="space-y-3">
-          {dados.items.map((vaga) => (
-            <li key={vaga.id}>
-              <VagaCard
-                vaga={vaga}
-                ativa={detalhesAberto && selecionada?.id === vaga.id}
-                interessado={interesses.has(vaga.id)}
-                onClick={() => abrirVaga(vaga)}
-              />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-16 text-center">
-          <Briefcase className="size-5 text-muted-foreground" />
-          <p className="text-sm text-muted-foreground">Nenhuma vaga encontrada no momento.</p>
-        </div>
-      )}
-
-      {!carregando && total > 0 && (
-        <div className="flex items-center justify-between gap-4 pt-2">
-          <p className="text-sm text-muted-foreground">
-            Mostrando {inicio}–{fim} de {total}
-          </p>
-          <Pagination className="mx-0 w-auto">
-            <PaginationContent>
-              <PaginationItem>
-                <PaginationPrevious
-                  href="#"
-                  onClick={(e) => irPara(e, page - 1)}
-                  aria-disabled={page === 1}
-                  className={cn(page === 1 && 'pointer-events-none opacity-50')}
-                />
-              </PaginationItem>
-              {Array.from({ length: totalPaginas }, (_, i) => i + 1).map((n) => (
-                <PaginationItem key={n}>
-                  <PaginationLink href="#" isActive={n === page} onClick={(e) => irPara(e, n)}>
-                    {n}
-                  </PaginationLink>
-                </PaginationItem>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {carregando ? (
+            <ul aria-busy="true" aria-label="Carregando vagas" className="divide-y">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <li key={i} className="space-y-2 px-4 py-3.5">
+                  <Skeleton className="h-3.5 w-3/4" />
+                  <Skeleton className="h-3 w-1/2" />
+                </li>
               ))}
-              <PaginationItem>
-                <PaginationNext
-                  href="#"
-                  onClick={(e) => irPara(e, page + 1)}
-                  aria-disabled={page === totalPaginas}
-                  className={cn(page === totalPaginas && 'pointer-events-none opacity-50')}
-                />
-              </PaginationItem>
-            </PaginationContent>
-          </Pagination>
+            </ul>
+          ) : itens && itens.length > 0 ? (
+            <ul className="divide-y pb-16">
+              {itens.map((vaga) => (
+                <li key={vaga.id}>
+                  <VagaLinha
+                    vaga={vaga}
+                    ativa={selecionada?.id === vaga.id}
+                    interessado={interesses.has(vaga.id)}
+                    onClick={() => selecionar(vaga)}
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="space-y-1 px-4 py-8 text-sm">
+              <p className="font-medium">Nenhuma vaga nova</p>
+              <p className="text-muted-foreground">
+                Quando as integrações trouxerem vagas, elas aparecem aqui. Achou uma em outro
+                site? Use “Adicionar vaga”.
+              </p>
+            </div>
+          )}
         </div>
-      )}
 
-      <VagaDetalhes
+        {!carregando && total > PAGE_SIZE && (
+          <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-t pr-2 pl-4">
+            <p className="font-mono text-xs text-muted-foreground tabular-nums">
+              {inicio}–{fim} de {total}
+            </p>
+            <div className="flex items-center">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Página anterior"
+                disabled={page === 1}
+                onClick={() => trocarPagina(page - 1)}
+              >
+                <ChevronLeft />
+              </Button>
+              <span className="px-1 font-mono text-xs text-muted-foreground tabular-nums">
+                {page}/{totalPaginas}
+              </span>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Próxima página"
+                disabled={page === totalPaginas}
+                onClick={() => trocarPagina(page + 1)}
+              >
+                <ChevronRight />
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {ultimaPulada && (
+          <AvisoDesfazer key={ultimaPulada.id} duracao={TEMPO_DESFAZER} onDesfazer={desfazerPulo}>
+            <span className="text-muted-foreground">Pulada:</span> {ultimaPulada.titulo}
+          </AvisoDesfazer>
+        )}
+      </section>
+
+      <VagaPainel
         vaga={selecionada}
-        open={detalhesAberto}
-        onOpenChange={setDetalhesAberto}
         interessado={!!selecionada && interesses.has(selecionada.id)}
         salvando={salvando}
         onToggleInteresse={alternarInteresse}
         pulando={pulando}
         onPular={pular}
+        vazio={
+          !carregando &&
+          total === 0 && (
+            <div className="max-w-sm space-y-3 text-sm">
+              <p className="font-medium">Sua bancada está vazia</p>
+              <p className="text-muted-foreground">
+                As vagas das integrações chegam nesta lista. Enquanto isso, abra o navegador
+                integrado, encontre uma vaga em qualquer site e salve com o texto da própria
+                página.
+              </p>
+              <Button variant="outline" size="sm" onClick={onAbrirNavegador}>
+                Abrir o navegador integrado
+              </Button>
+            </div>
+          )
+        }
       />
     </div>
   )
