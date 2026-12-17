@@ -34,8 +34,8 @@ const ETAPAS: Etapa[] = [
   {
     titulo: 'Adapte com o Claude Code',
     texto:
-      'O Claude Code do seu computador lê o currículo e cada vaga selecionada e escreve uma versão adaptada, sem inventar experiência. Escolha a conta em Agentes.',
-    atalho: { label: 'Agentes', page: 'agentes' }
+      'Em Selecionadas, clique em Adaptar currículo numa vaga. O Claude Code do seu computador lê o currículo e a vaga e escreve uma versão adaptada, sem inventar experiência. Revise, edite e exporte em PDF. A conta usada fica em Agentes.',
+    atalho: { label: 'Selecionadas', page: 'selecionadas' }
   }
 ]
 

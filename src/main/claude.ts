@@ -26,6 +26,13 @@ const TEMPO_LIMITE_PADRAO = 3 * 60 * 1000
 /** Erro com mensagem pronta para mostrar na tela */
 export class ErroClaude extends Error {}
 
+/** Execução cancelada pela pessoa (ver OpcoesExecucao.sinal) */
+export class ErroCancelado extends ErroClaude {
+  constructor() {
+    super('Cancelado.')
+  }
+}
+
 const PASTA_PADRAO = join(homedir(), '.claude')
 // Conta do ambiente em que o app foi aberto (usada no modo automático)
 const PASTA_AMBIENTE = resolve(process.env['CLAUDE_CONFIG_DIR'] || PASTA_PADRAO)
@@ -226,6 +233,8 @@ export interface OpcoesExecucao {
   /** JSON Schema da resposta: o Claude Code devolve um objeto validado nesse formato */
   esquema: object
   tempoLimite?: number
+  /** Cancela a execução: o processo é encerrado e a promessa é rejeitada com ErroCancelado */
+  sinal?: AbortSignal
 }
 
 interface SaidaJson {
@@ -250,6 +259,7 @@ export async function executarClaude(opcoes: OpcoesExecucao): Promise<unknown> {
   ]
 
   const env = ambienteDaConta(await pastaEmUso())
+  if (opcoes.sinal?.aborted) throw new ErroCancelado()
 
   const saida = await new Promise<string>((resolver, rejeitar) => {
     // Sem shell: os argumentos vão direto ao programa, nada é interpretado como comando
@@ -266,14 +276,22 @@ export async function executarClaude(opcoes: OpcoesExecucao): Promise<unknown> {
       rejeitar(new ErroClaude('O Claude Code demorou demais para responder. Tente de novo.'))
     }, opcoes.tempoLimite ?? TEMPO_LIMITE_PADRAO)
 
+    const cancelar = (): void => {
+      filho.kill()
+      rejeitar(new ErroCancelado())
+    }
+    opcoes.sinal?.addEventListener('abort', cancelar, { once: true })
+
     filho.on('error', (erro) => {
       clearTimeout(timer)
+      opcoes.sinal?.removeEventListener('abort', cancelar)
       processos.delete(filho)
       caminhoEmCache = undefined
       rejeitar(new ErroClaude(`Não foi possível executar o Claude Code (${erro.message}).`))
     })
     filho.on('close', (codigo) => {
       clearTimeout(timer)
+      opcoes.sinal?.removeEventListener('abort', cancelar)
       processos.delete(filho)
       if (codigo === 0 || stdout.trim()) resolver(stdout)
       else {

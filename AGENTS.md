@@ -40,7 +40,8 @@ src/renderer/   app React
   src/components/onboarding/         guia rápido (abre no 1º uso e pelo botão de ajuda)
   src/components/secao.tsx           seção de tela de configurações (título à esquerda)
   src/components/vagas/              lista de triagem (vaga-linha), detalhe (vaga-painel), aviso de desfazer
-  src/hooks/                         use-selecao (item selecionado)
+  src/components/adaptacoes/         currículo adaptado: diálogo de pedido, andamento da geração, aviso global
+  src/hooks/                         use-selecao (item selecionado), use-geracoes (adaptações em andamento)
   src/pages/                         telas
   src/lib/utils.ts     helper cn()
   src/index.css        tema (variáveis de cor, fonte, raio)

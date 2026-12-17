@@ -176,6 +176,14 @@ function listarSelecionadas(): Vaga[] {
   return linhas.map(paraVaga)
 }
 
+/** Vaga pelo id (usada pela adaptação de currículo), ou null */
+export function buscarVaga(id: string): Vaga | null {
+  const linha = banco().prepare('SELECT * FROM jobs WHERE id = ?').get(id) as unknown as
+    | LinhaJob
+    | undefined
+  return linha ? paraVaga(linha) : null
+}
+
 function buscarLinhaPorUrl(url: string): LinhaJob | undefined {
   return banco().prepare('SELECT * FROM jobs WHERE url_key = ?').get(chaveUrl(url)) as
     | LinhaJob

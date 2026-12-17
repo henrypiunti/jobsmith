@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Bookmark } from 'lucide-react'
+import { Bookmark, FileText, Loader2 } from 'lucide-react'
 import { formatarDataCurta, formatarLocal } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { Vaga } from '@/services/vagas'
@@ -8,11 +8,15 @@ interface VagaLinhaProps {
   vaga: Vaga
   ativa: boolean
   interessado?: boolean
+  /** Já tem currículo adaptado */
+  adaptada?: boolean
+  /** O currículo adaptado está sendo gerado */
+  gerando?: boolean
   onClick: () => void
 }
 
 /** Uma vaga na lista de triagem: compacta, para bater o olho em muitas de uma vez */
-export function VagaLinha({ vaga, ativa, interessado, onClick }: VagaLinhaProps) {
+export function VagaLinha({ vaga, ativa, interessado, adaptada, gerando, onClick }: VagaLinhaProps) {
   const ref = useRef<HTMLButtonElement>(null)
   const local = formatarLocal(vaga)
 
@@ -57,6 +61,16 @@ export function VagaLinha({ vaga, ativa, interessado, onClick }: VagaLinhaProps)
             className="size-3.5 animate-destacar fill-primary text-primary"
             aria-label="Interesse registrado"
           />
+        )}
+        {gerando ? (
+          <Loader2
+            className="size-3.5 animate-spin text-muted-foreground"
+            aria-label="Adaptando o currículo"
+          />
+        ) : (
+          adaptada && (
+            <FileText className="size-3.5 text-muted-foreground" aria-label="Currículo adaptado" />
+          )
         )}
       </div>
     </button>

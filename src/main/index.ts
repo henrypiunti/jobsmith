@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, ipcMain, Menu, nativeTheme, shell } from 'electron'
 import icon from '../../resources/icon.png?asset'
+import { encerrarAdaptacoes, registrarIpcAdaptacoes } from './adaptacoes'
 import { encerrarClaude, registrarIpcClaude } from './claude'
 import { registrarIpcCurriculos } from './curriculos'
 import { fecharBanco } from './banco'
@@ -94,6 +95,7 @@ app.whenReady().then(() => {
   registrarIpcVagas()
   registrarIpcSkills()
   registrarIpcClaude()
+  registrarIpcAdaptacoes()
   ipcMain.handle('theme:set', (_event, theme: unknown) => {
     if (theme === 'light' || theme === 'dark' || theme === 'system') {
       nativeTheme.themeSource = theme
@@ -108,6 +110,7 @@ app.whenReady().then(() => {
 })
 
 app.on('will-quit', () => {
+  encerrarAdaptacoes()
   encerrarClaude()
   fecharBanco()
 })

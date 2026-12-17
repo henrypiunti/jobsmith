@@ -10,9 +10,8 @@ import { DatabaseSync } from 'node:sqlite'
 import { app } from 'electron'
 
 // Cada item é uma versão do esquema, aplicada uma única vez e em ordem.
-// Fase de desenvolvimento: o esquema é editado direto no primeiro item, sem novas migrações.
-// Um banco criado antes de uma mudança não é atualizado: apague o jobsmith.db para recriá-lo.
-// Depois da primeira versão publicada, mude o banco acrescentando itens no fim.
+// Para mudar o banco, acrescente um item no fim: os bancos já criados recebem só o que falta.
+// Não edite um item já aplicado (um banco existente não seria atualizado).
 const MIGRACOES = [
   `
   CREATE TABLE jobs (
@@ -42,6 +41,26 @@ const MIGRACOES = [
     key        TEXT NOT NULL UNIQUE,
     source     TEXT NOT NULL CHECK (source IN ('extracted', 'manual')),
     created_at TEXT NOT NULL
+  );
+  `,
+  // Currículos adaptados por vaga (ver adaptacoes.ts). O texto fica no arquivo de file_path;
+  // base_text guarda o texto do currículo base usado, para comparar na revisão.
+  // changes, cuts e gaps são listas em JSON.
+  `
+  CREATE TABLE resume_adaptations (
+    id          INTEGER PRIMARY KEY,
+    job_id      TEXT NOT NULL REFERENCES jobs (id) ON DELETE CASCADE,
+    version     INTEGER NOT NULL,
+    base_resume TEXT NOT NULL,
+    base_text   TEXT NOT NULL,
+    instruction TEXT,
+    language    TEXT NOT NULL,
+    file_path   TEXT NOT NULL,
+    changes     TEXT NOT NULL,
+    cuts        TEXT NOT NULL,
+    gaps        TEXT NOT NULL,
+    created_at  TEXT NOT NULL,
+    UNIQUE (job_id, version)
   );
   `
 ]

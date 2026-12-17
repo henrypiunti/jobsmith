@@ -9,6 +9,15 @@ import type {
 } from '../shared/vagas'
 import type { ResultadoAdicionar, ResultadoExtracao, Skill } from '../shared/skills'
 import type { EstadoContasClaude, ResultadoConta } from '../shared/claude'
+import type {
+  Adaptacao,
+  Geracao,
+  GeracaoConcluida,
+  PedidoGeracao,
+  ResultadoAbrir,
+  ResultadoExportar,
+  ResultadoGerar
+} from '../shared/adaptacoes'
 
 export interface EstadoNavegador {
   url: string
@@ -113,6 +122,45 @@ const claude = {
   escolherPasta: (): Promise<ResultadoConta | null> => ipcRenderer.invoke('claude:escolher-pasta')
 }
 
+// Currículos adaptados por vaga, gerados pelo Claude Code (ver src/main/adaptacoes.ts).
+// gerar() responde na hora; o andamento chega por aoMudarGeracoes e aoConcluir.
+const adaptacoes = {
+  listarPorVaga: (vagaId: string): Promise<Adaptacao[]> =>
+    ipcRenderer.invoke('adaptacoes:listar-por-vaga', vagaId),
+  contarPorVaga: (): Promise<Record<string, number>> =>
+    ipcRenderer.invoke('adaptacoes:contar-por-vaga'),
+  abrir: (id: number): Promise<ResultadoAbrir> => ipcRenderer.invoke('adaptacoes:abrir', id),
+  salvar: (id: number, texto: string): Promise<void> =>
+    ipcRenderer.invoke('adaptacoes:salvar', id, texto),
+  gerar: (pedido: PedidoGeracao): Promise<ResultadoGerar> =>
+    ipcRenderer.invoke('adaptacoes:gerar', pedido),
+  cancelar: (vagaId: string): Promise<void> => ipcRenderer.invoke('adaptacoes:cancelar', vagaId),
+  descartarErro: (vagaId: string): Promise<void> =>
+    ipcRenderer.invoke('adaptacoes:descartar-erro', vagaId),
+  geracoes: (): Promise<Geracao[]> => ipcRenderer.invoke('adaptacoes:geracoes'),
+  // HTML completo da página do currículo (o mesmo do PDF), para a prévia
+  previa: (texto: string, idioma: string): Promise<string> =>
+    ipcRenderer.invoke('adaptacoes:previa', texto, idioma),
+  exportarPdf: (id: number): Promise<ResultadoExportar> =>
+    ipcRenderer.invoke('adaptacoes:exportar-pdf', id),
+  abrirArquivo: (caminho: string): Promise<void> =>
+    ipcRenderer.invoke('adaptacoes:abrir-arquivo', caminho),
+  abrirPasta: (id: number): Promise<void> => ipcRenderer.invoke('adaptacoes:abrir-pasta', id),
+  // Retornam a função para cancelar a inscrição
+  aoMudarGeracoes: (callback: (geracoes: Geracao[]) => void): (() => void) => {
+    const ouvinte = (_event: Electron.IpcRendererEvent, geracoes: Geracao[]): void =>
+      callback(geracoes)
+    ipcRenderer.on('adaptacoes:geracoes', ouvinte)
+    return () => ipcRenderer.removeListener('adaptacoes:geracoes', ouvinte)
+  },
+  aoConcluir: (callback: (concluida: GeracaoConcluida) => void): (() => void) => {
+    const ouvinte = (_event: Electron.IpcRendererEvent, concluida: GeracaoConcluida): void =>
+      callback(concluida)
+    ipcRenderer.on('adaptacoes:concluida', ouvinte)
+    return () => ipcRenderer.removeListener('adaptacoes:concluida', ouvinte)
+  }
+}
+
 // Botões de minimizar, maximizar e fechar desenhados pela tela (Windows e Linux; no macOS fica a
 // barra do sistema). Ver src/main/index.ts.
 const janela = {
@@ -136,6 +184,7 @@ const api = {
   vagas,
   skills,
   claude,
+  adaptacoes,
   setTheme: (theme: 'light' | 'dark' | 'system'): Promise<void> =>
     ipcRenderer.invoke('theme:set', theme),
   janela

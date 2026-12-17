@@ -15,6 +15,10 @@ interface VagaPainelProps {
   pulando?: boolean
   /** Conteúdo quando não há vaga para mostrar */
   vazio?: ReactNode
+  /** Botões a mais, depois de interesse e pular (ex.: adaptar currículo em Selecionadas) */
+  acoes?: ReactNode
+  /** Conteúdo logo abaixo dos botões (ex.: andamento da adaptação) */
+  aviso?: ReactNode
 }
 
 /** Abre a página da vaga no navegador do sistema */
@@ -55,7 +59,9 @@ export function VagaPainel({
   onToggleInteresse,
   onPular,
   pulando = false,
-  vazio
+  vazio,
+  acoes,
+  aviso
 }: VagaPainelProps) {
   return (
     <section className="flex min-w-0 flex-1 flex-col bg-card" aria-label="Detalhes da vaga">
@@ -107,11 +113,14 @@ export function VagaPainel({
                   Pular
                 </Button>
               )}
+              {acoes}
               <Button variant="ghost" className="ml-auto" onClick={() => abrirNoSite(vaga)}>
                 <ExternalLink />
                 Ver em {vaga.site.nome}
               </Button>
             </div>
+
+            {aviso}
 
             <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y py-5 lg:grid-cols-4">
               <Info label="Cargo">{vaga.cargo}</Info>

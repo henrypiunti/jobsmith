@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
-import { Plus } from 'lucide-react'
+import { FileText, Loader2, Plus } from 'lucide-react'
+import { DialogoAdaptar } from '@/components/adaptacoes/dialogo-adaptar'
+import { EstadoGeracao } from '@/components/adaptacoes/estado-geracao'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AvisoDesfazer } from '@/components/vagas/aviso-desfazer'
 import { VagaLinha } from '@/components/vagas/vaga-linha'
 import { abrirNoSite, VagaPainel } from '@/components/vagas/vaga-painel'
+import { useGeracoes } from '@/hooks/use-geracoes'
 import { useSelecao } from '@/hooks/use-selecao'
+import { aoConcluirAdaptacao, contarAdaptacoes } from '@/services/adaptacoes'
 import {
   listarSelecionadas,
   registrarInteresse,
@@ -18,14 +22,28 @@ const TEMPO_DESFAZER = 8000
 
 interface SelecionadasProps {
   onAbrirNavegador: () => void
+  /** Abre a revisão do currículo adaptado da vaga */
+  onAbrirAdaptacao: (vaga: Vaga) => void
+  onIrParaPerfil: () => void
+  /** Vaga que já começa selecionada (ex.: ao voltar da revisão) */
+  vagaInicialId?: string | null
 }
 
-export default function Selecionadas({ onAbrirNavegador }: SelecionadasProps) {
+export default function Selecionadas({
+  onAbrirNavegador,
+  onAbrirAdaptacao,
+  onIrParaPerfil,
+  vagaInicialId
+}: SelecionadasProps) {
   const [vagas, setVagas] = useState<Vaga[]>()
   const [salvando, setSalvando] = useState(false)
   const [ultimaRemovida, setUltimaRemovida] = useState<Vaga | null>(null)
+  // Quantas versões de currículo adaptado cada vaga tem
+  const [versoes, setVersoes] = useState<Record<string, number>>({})
+  const [dialogoAberto, setDialogoAberto] = useState(false)
   const avisoTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const { selecionada, selecionar } = useSelecao(vagas)
+  const geracoes = useGeracoes()
 
   function recarregar() {
     return listarSelecionadas().then(setVagas)
@@ -33,8 +51,34 @@ export default function Selecionadas({ onAbrirNavegador }: SelecionadasProps) {
 
   useEffect(() => {
     recarregar()
-    return () => clearTimeout(avisoTimer.current)
+    contarAdaptacoes().then(setVersoes)
+    // Uma geração terminou (desta ou de outra vaga): atualiza as marcas da lista
+    const cancelar = aoConcluirAdaptacao(() => contarAdaptacoes().then(setVersoes))
+    return () => {
+      clearTimeout(avisoTimer.current)
+      cancelar()
+    }
   }, [])
+
+  // Começa na vaga pedida, quando ela está na lista
+  const inicialAplicada = useRef(false)
+  useEffect(() => {
+    if (inicialAplicada.current || !vagas) return
+    inicialAplicada.current = true
+    const inicial = vagas.find((vaga) => vaga.id === vagaInicialId)
+    if (inicial) selecionar(inicial)
+  }, [vagas, vagaInicialId])
+
+  const geracao = selecionada ? geracoes.get(selecionada.id) : undefined
+  const gerando = geracao?.status === 'gerando'
+  const versoesSelecionada = selecionada ? (versoes[selecionada.id] ?? 0) : 0
+
+  /** Com currículo adaptado, abre a revisão; sem, pede a adaptação */
+  function adaptar() {
+    if (!selecionada || gerando) return
+    if (versoesSelecionada > 0) onAbrirAdaptacao(selecionada)
+    else setDialogoAberto(true)
+  }
 
   // Aqui toda vaga é de interesse: a ação do painel tira a vaga das Selecionadas
   async function removerSelecionada() {
@@ -106,6 +150,8 @@ export default function Selecionadas({ onAbrirNavegador }: SelecionadasProps) {
                   <VagaLinha
                     vaga={vaga}
                     ativa={selecionada?.id === vaga.id}
+                    adaptada={(versoes[vaga.id] ?? 0) > 0}
+                    gerando={geracoes.get(vaga.id)?.status === 'gerando'}
                     onClick={() => selecionar(vaga)}
                   />
                 </li>
@@ -138,15 +184,37 @@ export default function Selecionadas({ onAbrirNavegador }: SelecionadasProps) {
         interessado
         salvando={salvando}
         onToggleInteresse={removerSelecionada}
+        acoes={
+          <Button disabled={gerando} onClick={adaptar}>
+            {gerando ? <Loader2 className="animate-spin" /> : <FileText />}
+            {gerando
+              ? 'Adaptando...'
+              : versoesSelecionada > 0
+                ? 'Ver currículo adaptado'
+                : 'Adaptar currículo'}
+          </Button>
+        }
+        aviso={
+          geracao && <EstadoGeracao geracao={geracao} onTentarDeNovo={() => setDialogoAberto(true)} />
+        }
         vazio={
           vagas !== undefined && (
             <p className="max-w-sm text-sm text-muted-foreground">
-              As vagas em que você marcar interesse aparecem aqui, prontas para o Claude Code
-              adaptar o currículo.
+              As vagas em que você marcar interesse aparecem aqui. Em cada uma, o Claude Code
+              adapta o seu currículo.
             </p>
           )
         }
       />
+
+      {selecionada && (
+        <DialogoAdaptar
+          vaga={selecionada}
+          open={dialogoAberto}
+          onOpenChange={setDialogoAberto}
+          onIrParaPerfil={onIrParaPerfil}
+        />
+      )}
     </div>
   )
 }
