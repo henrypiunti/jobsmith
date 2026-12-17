@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { Bookmark, BookmarkCheck, EyeOff, ExternalLink, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Kbd } from '@/components/ui/kbd'
 import { formatarData, formatarDataRelativa, formatarLocal, MODALIDADE_LABEL } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { Vaga } from '@/services/vagas'
@@ -58,13 +57,6 @@ export function VagaPainel({
   pulando = false,
   vazio
 }: VagaPainelProps) {
-  const atalhos: [string[], string][] = [
-    [['J', 'K'], 'navegar'],
-    [['I'], interessado ? 'remover interesse' : 'interesse'],
-    ...(onPular && !interessado ? [[['P'], 'pular'] as [string[], string]] : []),
-    [['O'], 'abrir no site']
-  ]
-
   return (
     <section className="flex min-w-0 flex-1 flex-col bg-card" aria-label="Detalhes da vaga">
       {!vaga ? (
@@ -108,19 +100,11 @@ export function VagaPainel({
                   <Bookmark />
                 )}
                 {interessado ? 'Interesse registrado' : 'Tenho interesse'}
-                <Kbd
-                  className={cn(
-                    !interessado && 'border-primary-foreground/25 bg-transparent text-primary-foreground/80'
-                  )}
-                >
-                  I
-                </Kbd>
               </Button>
               {onPular && !interessado && (
                 <Button variant="ghost" disabled={salvando || pulando} onClick={onPular}>
                   {pulando ? <Loader2 className="animate-spin" /> : <EyeOff />}
                   Pular
-                  <Kbd>P</Kbd>
                 </Button>
               )}
               <Button variant="ghost" className="ml-auto" onClick={() => abrirNoSite(vaga)}>
@@ -158,17 +142,6 @@ export function VagaPainel({
         </div>
       )}
 
-      {/* Legenda dos atalhos de teclado */}
-      <footer className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-1 border-t px-8 py-2.5 text-xs text-muted-foreground">
-        {atalhos.map(([teclas, acao]) => (
-          <span key={acao} className="inline-flex items-center gap-1.5">
-            {teclas.map((tecla) => (
-              <Kbd key={tecla}>{tecla}</Kbd>
-            ))}
-            {acao}
-          </span>
-        ))}
-      </footer>
     </section>
   )
 }

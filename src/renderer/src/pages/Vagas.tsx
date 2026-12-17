@@ -5,7 +5,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { AvisoDesfazer } from '@/components/vagas/aviso-desfazer'
 import { VagaLinha } from '@/components/vagas/vaga-linha'
 import { abrirNoSite, VagaPainel } from '@/components/vagas/vaga-painel'
-import { useAtalhos } from '@/hooks/use-atalhos'
 import { useSelecao } from '@/hooks/use-selecao'
 import {
   desfazerPularVaga,
@@ -38,7 +37,7 @@ export default function Vagas({ onAbrirNavegador }: VagasProps) {
   const avisoTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
   const itens = carregando ? undefined : dados?.items
-  const { selecionada, indice, selecionar, irPara, selecionarPosicaoNaProxima } =
+  const { selecionada, selecionar, selecionarPosicaoNaProxima } =
     useSelecao(itens)
 
   useEffect(() => {
@@ -75,13 +74,6 @@ export default function Vagas({ onAbrirNavegador }: VagasProps) {
     if (destino < 1 || destino > totalPaginas || destino === page) return
     selecionarPosicaoNaProxima(posicao === 'primeira' ? 0 : Number.MAX_SAFE_INTEGER)
     setPage(destino)
-  }
-
-  // J/K passam para a página seguinte/anterior quando chegam ao fim/início da lista
-  function mover(delta: 1 | -1) {
-    if (irPara(indice + delta)) return
-    if (delta === 1) trocarPagina(page + 1, 'primeira')
-    else trocarPagina(page - 1, 'ultima')
   }
 
   async function alternarInteresse() {
@@ -126,17 +118,6 @@ export default function Vagas({ onAbrirNavegador }: VagasProps) {
     selecionar(vaga) // volta a selecionar a vaga recuperada
     setVersao((v) => v + 1)
   }
-
-  useAtalhos({
-    j: () => mover(1),
-    arrowdown: () => mover(1),
-    k: () => mover(-1),
-    arrowup: () => mover(-1),
-    i: alternarInteresse,
-    p: pular,
-    z: desfazerPulo,
-    o: () => selecionada && abrirNoSite(selecionada)
-  })
 
   return (
     <div className="flex min-h-0 flex-1">

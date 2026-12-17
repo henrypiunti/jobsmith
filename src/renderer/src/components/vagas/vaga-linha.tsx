@@ -16,7 +16,7 @@ export function VagaLinha({ vaga, ativa, interessado, onClick }: VagaLinhaProps)
   const ref = useRef<HTMLButtonElement>(null)
   const local = formatarLocal(vaga)
 
-  // Navegando pelo teclado, a linha selecionada fica sempre visível
+  // A linha selecionada fica sempre visível (ex.: quando outra vaga ocupa o lugar da que saiu)
   useEffect(() => {
     if (ativa) ref.current?.scrollIntoView({ block: 'nearest' })
   }, [ativa])

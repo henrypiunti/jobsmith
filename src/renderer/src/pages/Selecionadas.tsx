@@ -5,7 +5,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { AvisoDesfazer } from '@/components/vagas/aviso-desfazer'
 import { VagaLinha } from '@/components/vagas/vaga-linha'
 import { abrirNoSite, VagaPainel } from '@/components/vagas/vaga-painel'
-import { useAtalhos } from '@/hooks/use-atalhos'
 import { useSelecao } from '@/hooks/use-selecao'
 import {
   listarSelecionadas,
@@ -26,7 +25,7 @@ export default function Selecionadas({ onAbrirNavegador }: SelecionadasProps) {
   const [salvando, setSalvando] = useState(false)
   const [ultimaRemovida, setUltimaRemovida] = useState<Vaga | null>(null)
   const avisoTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const { selecionada, indice, selecionar, irPara } = useSelecao(vagas)
+  const { selecionada, selecionar } = useSelecao(vagas)
 
   function recarregar() {
     return listarSelecionadas().then(setVagas)
@@ -62,16 +61,6 @@ export default function Selecionadas({ onAbrirNavegador }: SelecionadasProps) {
     selecionar(vaga)
     await recarregar()
   }
-
-  useAtalhos({
-    j: () => irPara(indice + 1),
-    arrowdown: () => irPara(indice + 1),
-    k: () => irPara(indice - 1),
-    arrowup: () => irPara(indice - 1),
-    i: removerSelecionada,
-    z: desfazerRemocao,
-    o: () => selecionada && abrirNoSite(selecionada)
-  })
 
   const total = vagas?.length ?? 0
 
@@ -126,7 +115,7 @@ export default function Selecionadas({ onAbrirNavegador }: SelecionadasProps) {
             <div className="space-y-1 px-4 py-8 text-sm">
               <p className="font-medium">Nenhuma vaga selecionada</p>
               <p className="text-muted-foreground">
-                Em Vagas, aperte <span className="font-mono">I</span> numa vaga que interessa.
+                Em Vagas, marque interesse nas vagas que valem a pena.
                 Ou salve uma pelo navegador integrado.
               </p>
             </div>

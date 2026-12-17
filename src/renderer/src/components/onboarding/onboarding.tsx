@@ -10,7 +10,6 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
-import { Kbd } from '@/components/ui/kbd'
 
 interface Etapa {
   titulo: string
@@ -29,7 +28,7 @@ const ETAPAS: Etapa[] = [
   {
     titulo: 'Faça a triagem das vagas',
     texto:
-      'Em Vagas, passe pela lista com o teclado: marque interesse nas que valem a pena e pule o resto. Achou uma vaga em outro site? Salve pelo navegador integrado.',
+      'Em Vagas, passe pela lista: marque interesse nas que valem a pena e pule o resto. Achou uma vaga em outro site? Salve pelo navegador integrado.',
     atalho: { label: 'Vagas', page: 'vagas' }
   },
   {
@@ -38,14 +37,6 @@ const ETAPAS: Etapa[] = [
       'O Claude Code do seu computador lê o currículo e cada vaga selecionada e escreve uma versão adaptada, sem inventar experiência. Escolha a conta em Agentes.',
     atalho: { label: 'Agentes', page: 'agentes' }
   }
-]
-
-const ATALHOS: [string[], string][] = [
-  [['J', 'K'], 'próxima e anterior'],
-  [['I'], 'tenho interesse'],
-  [['P'], 'pular'],
-  [['Z'], 'desfazer'],
-  [['O'], 'abrir no site']
 ]
 
 interface OnboardingProps {
@@ -105,24 +96,6 @@ export function Onboarding({ open, onOpenChange, onNavigate }: OnboardingProps) 
             </li>
           ))}
         </ol>
-
-        <div className="space-y-2.5 bg-muted/50 px-7 py-4">
-          <p className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
-            Atalhos da triagem
-          </p>
-          <ul className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
-            {ATALHOS.map(([teclas, acao]) => (
-              <li key={acao} className="inline-flex items-center gap-1.5">
-                {teclas.map((tecla) => (
-                  <Kbd key={tecla} className="bg-card">
-                    {tecla}
-                  </Kbd>
-                ))}
-                {acao}
-              </li>
-            ))}
-          </ul>
-        </div>
 
         <DialogFooter className="border-t px-7 py-4">
           <Button ref={botaoPrincipal} onClick={() => irPara('perfil')}>

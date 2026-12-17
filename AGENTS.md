@@ -40,7 +40,7 @@ src/renderer/   app React
   src/components/onboarding/         guia rápido (abre no 1º uso e pelo botão de ajuda)
   src/components/secao.tsx           seção de tela de configurações (título à esquerda)
   src/components/vagas/              lista de triagem (vaga-linha), detalhe (vaga-painel), aviso de desfazer
-  src/hooks/                         use-atalhos (atalhos de teclado), use-selecao (item selecionado)
+  src/hooks/                         use-selecao (item selecionado)
   src/pages/                         telas
   src/lib/utils.ts     helper cn()
   src/index.css        tema (variáveis de cor, fonte, raio)
@@ -57,7 +57,7 @@ Alias `@/` → `src/renderer/src`.
 
 ## Padrão de design (obrigatório)
 
-Direção **"bancada de ferreiro"**: o app é uma **ferramenta de trabalho**, não uma landing page. Denso, calmo, rápido no teclado, com identidade própria. **Evite a "cara de IA"**: o tema de fábrica do shadcn (Inter + slate + azul), o mesmo molde título/subtítulo/botão em toda seção, ícone dentro de quadradinho arredondado em estado vazio, ✨ para "IA", pílulas e cantos muito redondos, gradientes, animação em tudo, textos genéricos ("Boas-vindas ao…", "Vamos lá").
+Direção **"bancada de ferreiro"**: o app é uma **ferramenta de trabalho**, não uma landing page. Denso, calmo, com identidade própria. **Evite a "cara de IA"**: o tema de fábrica do shadcn (Inter + slate + azul), o mesmo molde título/subtítulo/botão em toda seção, ícone dentro de quadradinho arredondado em estado vazio, ✨ para "IA", pílulas e cantos muito redondos, gradientes, animação em tudo, textos genéricos ("Boas-vindas ao…", "Vamos lá").
 
 ### Base
 - **Tailwind CSS v4 + shadcn/ui** (estilo new-york). Use os componentes shadcn antes de criar algo do zero. Não adicione outras bibliotecas de UI nem CSS avulso.
@@ -70,21 +70,21 @@ Direção **"bancada de ferreiro"**: o app é uma **ferramenta de trabalho**, n�
 - `destructive` só para ações destrutivas e erros. Não crie novas cores de destaque.
 
 ### Tipografia
-- **IBM Plex Sans** (`font-sans`) para a interface e **IBM Plex Mono** (`font-mono`) para metadados: datas, contagens (`tabular-nums`), URLs, teclas, rótulos de ficha.
+- **IBM Plex Sans** (`font-sans`) para a interface e **IBM Plex Mono** (`font-mono`) para metadados: datas, contagens (`tabular-nums`), URLs, rótulos de ficha.
 - Rótulo de ficha: `font-mono text-[11px] uppercase tracking-wider text-muted-foreground` (ex.: CARGO, DESCRIÇÃO).
 - Hierarquia por **tamanho e peso**: títulos `font-semibold tracking-tight`; texto secundário `text-sm text-muted-foreground`. Evite `font-bold` e `font-black`.
 - Textos diretos, que dizem o que fazer. Não repita na tela o título que já está no cabeçalho.
 
 ### Layout
 - **Densidade de ferramenta.** Listas em linhas com divisórias (`divide-y`), não um card por item.
-- **Triagem (Vagas, Selecionadas):** lista compacta à esquerda e detalhe fixo à direita; a seleção fica na mesma posição quando um item sai da lista (`useSelecao`). Ações com atalho de teclado (`useAtalhos`) e a tecla visível no botão (`<Kbd>`).
+- **Triagem (Vagas, Selecionadas):** lista compacta à esquerda e detalhe fixo à direita; a seleção fica na mesma posição quando um item sai da lista (`useSelecao`).
 - **Configurações (Perfil, Agentes):** use `<Secao>` (`components/secao.tsx`): título e explicação à esquerda, conteúdo à direita, seções separadas por borda.
 - O app tem altura fixa: cada tela rola por dentro. Barras de cabeçalho com `h-12`.
 - **Barra de título própria** (Windows e Linux): não há barra do sistema; os botões de minimizar, maximizar e fechar são desenhados pela tela no canto direito do cabeçalho (`components/controles-janela.tsx`, ações em `services/janela.ts`), com as cores do tema. Cabeçalhos do topo usam `arrasta-janela` (arrastam a janela). No macOS fica a barra do sistema.
 - Estado vazio: texto curto que diz o próximo passo, com o botão da ação quando houver. Sem ícone decorativo.
 
 ### Superfícies e detalhes
-- Raio base pequeno (0.375rem): `rounded-md` na maioria das coisas, `rounded-sm` em badges e teclas. Nada de `rounded-full` em badge.
+- Raio base pequeno (0.375rem): `rounded-md` na maioria das coisas, `rounded-sm` em badges. Nada de `rounded-full` em badge.
 - Separe áreas com **bordas finas** ou leve contraste de fundo (`bg-card` sobre `bg-background`, `bg-muted`). No máximo `shadow-sm`, e só no que flutua (avisos, menus).
 - Ícones só da **lucide-react**, pequenos (`size-4`) e com função clara. Não use ícones de "IA" (Sparkles, Wand).
 - **Exceção: logos de marca** (ex.: Claude) ficam em `src/components/logos/`, como SVG oficial e na cor oficial da marca. Use só para identificar a marca, nunca como ícone de ação. A marca do app é a bigorna (`Anvil`) em `primary` + "jobsmith" em mono.
@@ -96,6 +96,9 @@ Direção **"bancada de ferreiro"**: o app é uma **ferramenta de trabalho**, n�
 - As entradas usam fill-mode `backwards`: não deixam `transform` no elemento depois (seguro com dnd-kit).
 - No navegador integrado, não desloque (translate) a área da página nativa: ela é posicionada pelas medidas da área.
 - Duração de até ~300ms. `prefers-reduced-motion` já desliga as animações no `index.css`.
+
+### Teclado
+- **Sem atalhos de teclado** no app: todas as ações são feitas por botões, sem dicas de tecla (`<Kbd>`). Ficam só os comportamentos nativos (Tab, Enter e Espaço em botões, Esc fecha diálogos e menus, setas em menus e selects).
 
 ### Acessibilidade
 - Contraste adequado (os tokens já garantem). Todo elemento interativo com foco visível (`ring`).

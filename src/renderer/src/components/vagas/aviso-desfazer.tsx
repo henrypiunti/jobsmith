@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
-import { Kbd } from '@/components/ui/kbd'
 
 interface AvisoDesfazerProps {
   children: ReactNode
@@ -9,7 +8,7 @@ interface AvisoDesfazerProps {
   onDesfazer: () => void
 }
 
-/** Aviso flutuante no pé da lista, com o botão (e o atalho Z) para desfazer a última ação */
+/** Aviso flutuante no pé da lista, com o botão para desfazer a última ação */
 export function AvisoDesfazer({ children, duracao, onDesfazer }: AvisoDesfazerProps) {
   return (
     <div
@@ -19,7 +18,6 @@ export function AvisoDesfazer({ children, duracao, onDesfazer }: AvisoDesfazerPr
       <span className="min-w-0 truncate">{children}</span>
       <Button variant="ghost" size="sm" className="shrink-0" onClick={onDesfazer}>
         Desfazer
-        <Kbd>Z</Kbd>
       </Button>
       <span
         aria-hidden="true"
