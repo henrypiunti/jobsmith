@@ -294,6 +294,11 @@ export async function executarClaude(opcoes: OpcoesExecucao): Promise<unknown> {
   }
   if (json.is_error || json.structured_output === undefined) {
     console.error('[claude] erro:', json.result)
+    if (json.result && /not logged in|\/login/i.test(json.result)) {
+      throw new ErroClaude(
+        'Não há login do Claude Code na conta usada pelo app. Faça login nele ou escolha outra conta em Agentes.'
+      )
+    }
     throw new ErroClaude(
       json.result ? `O Claude Code respondeu com erro: ${json.result}` : 'O Claude Code não devolveu um resultado.'
     )
