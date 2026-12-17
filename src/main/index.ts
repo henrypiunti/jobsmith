@@ -8,11 +8,18 @@ import { criarNavegador, registrarIpcNavegador } from './navegador'
 import { registrarIpcSkills } from './skills'
 import { registrarIpcVagas } from './vagas'
 
+// Barra de título própria (Windows e Linux): sem a barra do sistema. Os botões de minimizar,
+// maximizar e fechar são desenhados pela tela, no cabeçalho do app (components/controles-janela.tsx),
+// e pedem as ações por IPC. Assim fazem parte da página: seguem o tema e escurecem junto com o
+// fundo dos diálogos. No macOS fica a barra do sistema.
+const BARRA_PROPRIA = process.platform !== 'darwin'
+
 function createWindow(): void {
   const win = new BrowserWindow({
     width: 1200,
     height: 800,
     icon,
+    ...(BARRA_PROPRIA && { titleBarStyle: 'hidden' as const }),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -21,6 +28,23 @@ function createWindow(): void {
   })
 
   criarNavegador(win)
+
+  // Botões da janela desenhados pela tela (ver BARRA_PROPRIA)
+  for (const canal of ['janela:minimizar', 'janela:alternar-maximizar', 'janela:fechar', 'janela:maximizada']) {
+    ipcMain.removeHandler(canal)
+  }
+  ipcMain.handle('janela:minimizar', () => win.minimize())
+  ipcMain.handle('janela:alternar-maximizar', () =>
+    win.isMaximized() ? win.unmaximize() : win.maximize()
+  )
+  ipcMain.handle('janela:fechar', () => win.close())
+  ipcMain.handle('janela:maximizada', () => win.isMaximized())
+  // Avisa a tela para trocar o ícone de maximizar/restaurar
+  const avisarMaximizada = (): void => {
+    if (!win.isDestroyed()) win.webContents.send('janela:maximizada', win.isMaximized())
+  }
+  win.on('maximize', avisarMaximizada)
+  win.on('unmaximize', avisarMaximizada)
 
   // Sem menu, o atalho padrão do DevTools some. Rodando pelo código-fonte (`npm run dev` ou
   // `npm start`), F12 / Ctrl+Shift+I abrem o DevTools. No app empacotado, não.

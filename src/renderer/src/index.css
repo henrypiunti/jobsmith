@@ -208,6 +208,16 @@
   ::selection {
     @apply bg-primary/20;
   }
+  /* Dentro de uma área que arrasta a janela, o que é clicável continua clicável */
+  button,
+  a,
+  input,
+  textarea,
+  select,
+  [role="button"],
+  [role="combobox"] {
+    -webkit-app-region: no-drag;
+  }
   /* Barras de rolagem finas, no tom das bordas */
   * {
     scrollbar-width: thin;
@@ -216,6 +226,15 @@
   body {
     @apply bg-background font-sans text-foreground antialiased;
   }
+}
+
+/*
+ * Barra de título própria (ver src/main/index.ts): os cabeçalhos do topo arrastam a janela.
+ * Os botões dentro deles continuam clicáveis (regra no-drag no @layer base).
+ */
+@utility arrasta-janela {
+  -webkit-app-region: drag;
+  user-select: none;
 }
 
 /* Troca de tema: transição cruzada curta (View Transitions, ver theme-provider.tsx) */

@@ -134,7 +134,7 @@ export function AppSidebar({ page, onNavigate }: AppSidebarProps) {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="h-12 justify-center border-b border-sidebar-border py-0">
+      <SidebarHeader className="h-12 arrasta-janela justify-center border-b border-sidebar-border py-0">
         <SidebarMenu>
           <SidebarMenuItem>
             {/* Marca: bigorna na cor de destaque + nome em mono */}

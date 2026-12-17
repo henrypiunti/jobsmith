@@ -113,6 +113,23 @@ const claude = {
   escolherPasta: (): Promise<ResultadoConta | null> => ipcRenderer.invoke('claude:escolher-pasta')
 }
 
+// Botões de minimizar, maximizar e fechar desenhados pela tela (Windows e Linux; no macOS fica a
+// barra do sistema). Ver src/main/index.ts.
+const janela = {
+  controlesProprios: process.platform !== 'darwin',
+  minimizar: (): Promise<void> => ipcRenderer.invoke('janela:minimizar'),
+  alternarMaximizar: (): Promise<void> => ipcRenderer.invoke('janela:alternar-maximizar'),
+  fechar: (): Promise<void> => ipcRenderer.invoke('janela:fechar'),
+  maximizada: (): Promise<boolean> => ipcRenderer.invoke('janela:maximizada'),
+  // Retorna a função para cancelar a inscrição
+  aoMudarMaximizada: (callback: (maximizada: boolean) => void): (() => void) => {
+    const ouvinte = (_event: Electron.IpcRendererEvent, maximizada: boolean): void =>
+      callback(maximizada)
+    ipcRenderer.on('janela:maximizada', ouvinte)
+    return () => ipcRenderer.removeListener('janela:maximizada', ouvinte)
+  }
+}
+
 const api = {
   navegador,
   curriculos,
@@ -120,7 +137,8 @@ const api = {
   skills,
   claude,
   setTheme: (theme: 'light' | 'dark' | 'system'): Promise<void> =>
-    ipcRenderer.invoke('theme:set', theme)
+    ipcRenderer.invoke('theme:set', theme),
+  janela
 }
 
 export type Api = typeof api

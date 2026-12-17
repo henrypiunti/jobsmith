@@ -35,6 +35,7 @@ src/renderer/   app React
   src/components/ui/   componentes shadcn (gerados pelo CLI)
   src/components/theme-provider.tsx  tema claro/escuro/sistema (useTheme)
   src/components/theme-toggle.tsx    botão de troca de tema
+  src/components/controles-janela.tsx  minimizar, maximizar e fechar no cabeçalho (Windows e Linux)
   src/components/app-sidebar.tsx     sidebar de navegação (abas e tipo `Page`)
   src/components/onboarding/         guia rápido (abre no 1º uso e pelo botão de ajuda)
   src/components/secao.tsx           seção de tela de configurações (título à esquerda)
@@ -79,6 +80,7 @@ Direção **"bancada de ferreiro"**: o app é uma **ferramenta de trabalho**, n�
 - **Triagem (Vagas, Selecionadas):** lista compacta à esquerda e detalhe fixo à direita; a seleção fica na mesma posição quando um item sai da lista (`useSelecao`). Ações com atalho de teclado (`useAtalhos`) e a tecla visível no botão (`<Kbd>`).
 - **Configurações (Perfil, Agentes):** use `<Secao>` (`components/secao.tsx`): título e explicação à esquerda, conteúdo à direita, seções separadas por borda.
 - O app tem altura fixa: cada tela rola por dentro. Barras de cabeçalho com `h-12`.
+- **Barra de título própria** (Windows e Linux): não há barra do sistema; os botões de minimizar, maximizar e fechar são desenhados pela tela no canto direito do cabeçalho (`components/controles-janela.tsx`, ações em `services/janela.ts`), com as cores do tema. Cabeçalhos do topo usam `arrasta-janela` (arrastam a janela). No macOS fica a barra do sistema.
 - Estado vazio: texto curto que diz o próximo passo, com o botão da ação quando houver. Sem ícone decorativo.
 
 ### Superfícies e detalhes

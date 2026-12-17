@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
 import { CircleHelp, Globe } from 'lucide-react'
 import { AppSidebar, NAV_ITEMS, type Page } from '@/components/app-sidebar'
+import { ControlesJanela } from '@/components/controles-janela'
 import { Onboarding } from '@/components/onboarding/onboarding'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
+import { cn } from '@/lib/utils'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
+import { temControlesProprios } from '@/services/janela'
 import { marcarOnboardingVisto, onboardingVisto } from '@/services/onboarding'
 import Agentes from '@/pages/Agentes'
 import Navegador from '@/pages/Navegador'
@@ -45,7 +48,12 @@ export default function App() {
       <AppSidebar page={page} onNavigate={setPage} />
       {/* Altura fixa: cada tela rola por dentro (a de Vagas tem lista e detalhe lado a lado) */}
       <SidebarInset className="h-svh overflow-hidden">
-        <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
+        <header
+          className={cn(
+            'flex h-12 shrink-0 arrasta-janela items-center gap-2 border-b pl-4',
+            !temControlesProprios && 'pr-4'
+          )}
+        >
           <SidebarTrigger className="-ml-1" />
           <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
           <h1 key={page} className="animate-aparecer text-sm font-medium">
@@ -63,6 +71,8 @@ export default function App() {
             </Button>
             <ThemeToggle />
           </div>
+          {/* Minimizar, maximizar e fechar (Windows e Linux) */}
+          <ControlesJanela className="ml-1 self-stretch" />
         </header>
 
         {/* key: a tela nova aparece com um fade curto a cada troca (sem deslocamento) */}
