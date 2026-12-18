@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Bookmark, FileText, Loader2 } from 'lucide-react'
+import { Bookmark, FileText, Loader2, Mail } from 'lucide-react'
 import { formatarDataCurta, formatarLocal } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { Vaga } from '@/services/vagas'
@@ -10,13 +10,23 @@ interface VagaLinhaProps {
   interessado?: boolean
   /** Já tem currículo adaptado */
   adaptada?: boolean
-  /** O currículo adaptado está sendo gerado */
+  /** Já tem carta de apresentação */
+  comCarta?: boolean
+  /** O currículo adaptado ou a carta está sendo gerado */
   gerando?: boolean
   onClick: () => void
 }
 
 /** Uma vaga na lista de triagem: compacta, para bater o olho em muitas de uma vez */
-export function VagaLinha({ vaga, ativa, interessado, adaptada, gerando, onClick }: VagaLinhaProps) {
+export function VagaLinha({
+  vaga,
+  ativa,
+  interessado,
+  adaptada,
+  comCarta,
+  gerando,
+  onClick
+}: VagaLinhaProps) {
   const ref = useRef<HTMLButtonElement>(null)
   const local = formatarLocal(vaga)
 
@@ -65,11 +75,14 @@ export function VagaLinha({ vaga, ativa, interessado, adaptada, gerando, onClick
         {gerando ? (
           <Loader2
             className="size-3.5 animate-spin text-muted-foreground"
-            aria-label="Adaptando o currículo"
+            aria-label="Gerando com o Claude Code"
           />
         ) : (
-          adaptada && (
-            <FileText className="size-3.5 text-muted-foreground" aria-label="Currículo adaptado" />
+          (adaptada || comCarta) && (
+            <span className="flex gap-1 text-muted-foreground">
+              {adaptada && <FileText className="size-3.5" aria-label="Currículo adaptado" />}
+              {comCarta && <Mail className="size-3.5" aria-label="Carta de apresentação" />}
+            </span>
           )
         )}
       </div>

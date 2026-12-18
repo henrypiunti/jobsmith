@@ -7,9 +7,10 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { AvisoDesfazer } from '@/components/vagas/aviso-desfazer'
 import { VagaLinha } from '@/components/vagas/vaga-linha'
 import { abrirNoSite, VagaPainel } from '@/components/vagas/vaga-painel'
-import { useGeracoes } from '@/hooks/use-geracoes'
+import { chaveGeracao, useGeracoes } from '@/hooks/use-geracoes'
 import { useSelecao } from '@/hooks/use-selecao'
 import { aoConcluirAdaptacao, contarAdaptacoes } from '@/services/adaptacoes'
+import { contarCartas } from '@/services/cartas'
 import {
   listarSelecionadas,
   registrarInteresse,
@@ -40,6 +41,8 @@ export default function Selecionadas({
   const [ultimaRemovida, setUltimaRemovida] = useState<Vaga | null>(null)
   // Quantas versões de currículo adaptado cada vaga tem
   const [versoes, setVersoes] = useState<Record<string, number>>({})
+  // Quantas versões de carta de apresentação cada vaga tem
+  const [cartas, setCartas] = useState<Record<string, number>>({})
   const [dialogoAberto, setDialogoAberto] = useState(false)
   const avisoTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const { selecionada, selecionar } = useSelecao(vagas)
@@ -51,9 +54,13 @@ export default function Selecionadas({
 
   useEffect(() => {
     recarregar()
-    contarAdaptacoes().then(setVersoes)
+    const contar = () => {
+      contarAdaptacoes().then(setVersoes)
+      contarCartas().then(setCartas)
+    }
+    contar()
     // Uma geração terminou (desta ou de outra vaga): atualiza as marcas da lista
-    const cancelar = aoConcluirAdaptacao(() => contarAdaptacoes().then(setVersoes))
+    const cancelar = aoConcluirAdaptacao(contar)
     return () => {
       clearTimeout(avisoTimer.current)
       cancelar()
@@ -69,7 +76,9 @@ export default function Selecionadas({
     if (inicial) selecionar(inicial)
   }, [vagas, vagaInicialId])
 
-  const geracao = selecionada ? geracoes.get(selecionada.id) : undefined
+  const geracao = selecionada
+    ? geracoes.get(chaveGeracao(selecionada.id, 'curriculo'))
+    : undefined
   const gerando = geracao?.status === 'gerando'
   const versoesSelecionada = selecionada ? (versoes[selecionada.id] ?? 0) : 0
 
@@ -151,7 +160,10 @@ export default function Selecionadas({
                     vaga={vaga}
                     ativa={selecionada?.id === vaga.id}
                     adaptada={(versoes[vaga.id] ?? 0) > 0}
-                    gerando={geracoes.get(vaga.id)?.status === 'gerando'}
+                    comCarta={(cartas[vaga.id] ?? 0) > 0}
+                    gerando={(['curriculo', 'carta'] as const).some(
+                      (tipo) => geracoes.get(chaveGeracao(vaga.id, tipo))?.status === 'gerando'
+                    )}
                     onClick={() => selecionar(vaga)}
                   />
                 </li>

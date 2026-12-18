@@ -1,11 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { useTempoDecorrido } from '@/hooks/use-geracoes'
 import { cn } from '@/lib/utils'
-import {
-  cancelarAdaptacao,
-  descartarErroAdaptacao,
-  type Geracao
-} from '@/services/adaptacoes'
+import { cancelarGeracao, descartarErroGeracao, type Geracao } from '@/services/adaptacoes'
 
 interface EstadoGeracaoProps {
   geracao: Geracao
@@ -14,7 +10,7 @@ interface EstadoGeracaoProps {
   className?: string
 }
 
-/** Andamento da geração do currículo adaptado (com tempo e cancelar) ou o erro dela */
+/** Andamento da geração do currículo adaptado ou da carta (com tempo e cancelar), ou o erro */
 export function EstadoGeracao({ geracao, onTentarDeNovo, className }: EstadoGeracaoProps) {
   const tempo = useTempoDecorrido(geracao.status === 'gerando' ? geracao.iniciadaEm : null)
 
@@ -29,7 +25,7 @@ export function EstadoGeracao({ geracao, onTentarDeNovo, className }: EstadoGera
       >
         <p className="min-w-0 flex-1 text-sm text-destructive">{geracao.erro}</p>
         <div className="flex shrink-0 gap-1">
-          <Button variant="ghost" size="sm" onClick={() => descartarErroAdaptacao(geracao.vagaId)}>
+          <Button variant="ghost" size="sm" onClick={() => descartarErroGeracao(geracao.vagaId, geracao.tipo)}>
             Fechar
           </Button>
           <Button variant="outline" size="sm" onClick={onTentarDeNovo}>
@@ -47,11 +43,13 @@ export function EstadoGeracao({ geracao, onTentarDeNovo, className }: EstadoGera
     >
       <div className="flex items-center gap-4 py-2 pr-2 pl-4">
         <p className="min-w-0 flex-1 text-sm">
-          O Claude Code está adaptando o currículo.{' '}
+          {geracao.tipo === 'carta'
+            ? 'O Claude Code está escrevendo a carta.'
+            : 'O Claude Code está adaptando o currículo.'}{' '}
           <span className="text-muted-foreground">Pode continuar usando o app.</span>
         </p>
         <span className="font-mono text-xs text-muted-foreground tabular-nums">{tempo}</span>
-        <Button variant="ghost" size="sm" onClick={() => cancelarAdaptacao(geracao.vagaId)}>
+        <Button variant="ghost" size="sm" onClick={() => cancelarGeracao(geracao.vagaId, geracao.tipo)}>
           Cancelar
         </Button>
       </div>

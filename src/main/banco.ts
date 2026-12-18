@@ -62,6 +62,34 @@ const MIGRACOES = [
     created_at  TEXT NOT NULL,
     UNIQUE (job_id, version)
   );
+  `,
+  // Palavras-chave de cada vaga, extraídas pelo Claude Code na primeira adaptação e reusadas
+  // (ver palavras-chave.ts); aliases é uma lista em JSON. E as cartas de apresentação por vaga
+  // (ver cartas.ts): o texto fica no arquivo de file_path; adaptation_id é a versão do
+  // currículo usada como fonte.
+  `
+  CREATE TABLE job_keywords (
+    id       INTEGER PRIMARY KEY,
+    job_id   TEXT NOT NULL REFERENCES jobs (id) ON DELETE CASCADE,
+    term     TEXT NOT NULL,
+    aliases  TEXT NOT NULL,
+    kind     TEXT NOT NULL CHECK (kind IN ('technology', 'skill', 'role')),
+    required INTEGER NOT NULL CHECK (required IN (0, 1)),
+    position INTEGER NOT NULL,
+    UNIQUE (job_id, term)
+  );
+
+  CREATE TABLE cover_letters (
+    id            INTEGER PRIMARY KEY,
+    job_id        TEXT NOT NULL REFERENCES jobs (id) ON DELETE CASCADE,
+    adaptation_id INTEGER REFERENCES resume_adaptations (id) ON DELETE SET NULL,
+    version       INTEGER NOT NULL,
+    instruction   TEXT,
+    language      TEXT NOT NULL,
+    file_path     TEXT NOT NULL,
+    created_at    TEXT NOT NULL,
+    UNIQUE (job_id, version)
+  );
   `
 ]
 

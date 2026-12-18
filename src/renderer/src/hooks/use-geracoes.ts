@@ -1,9 +1,17 @@
 import { useEffect, useState } from 'react'
-import { aoMudarGeracoes, listarGeracoes, type Geracao } from '@/services/adaptacoes'
+import {
+  aoMudarGeracoes,
+  listarGeracoes,
+  type Geracao,
+  type TipoGeracao
+} from '@/services/adaptacoes'
+
+/** Chave de uma geração no mapa de useGeracoes: uma por vaga e tipo */
+export const chaveGeracao = (vagaId: string, tipo: TipoGeracao): string => `${tipo}:${vagaId}`
 
 /**
- * Gerações de currículo adaptado em andamento ou que falharam, por vaga, sempre atualizadas.
- * As que terminam bem saem da lista (ver aoConcluirAdaptacao).
+ * Gerações (currículo adaptado e carta) em andamento ou que falharam, sempre atualizadas, pela
+ * chave de chaveGeracao(vagaId, tipo). As que terminam bem saem da lista (ver aoConcluirAdaptacao).
  */
 export function useGeracoes(): Map<string, Geracao> {
   const [geracoes, setGeracoes] = useState<Map<string, Geracao>>(new Map())
@@ -11,7 +19,10 @@ export function useGeracoes(): Map<string, Geracao> {
   useEffect(() => {
     let ativo = true
     const atualizar = (lista: Geracao[]) =>
-      ativo && setGeracoes(new Map(lista.map((geracao) => [geracao.vagaId, geracao])))
+      ativo &&
+      setGeracoes(
+        new Map(lista.map((geracao) => [chaveGeracao(geracao.vagaId, geracao.tipo), geracao]))
+      )
     const cancelar = aoMudarGeracoes(atualizar)
     listarGeracoes().then(atualizar)
     return () => {

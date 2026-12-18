@@ -2,24 +2,34 @@
 // versão adaptada, sem inventar nada. Cada geração é uma versão nova da vaga; o texto fica em
 // Documentos/Jobsmith/adaptados e os dados no banco (ver src/main/adaptacoes.ts).
 // A geração roda no processo principal: gerarAdaptacao() responde na hora e o andamento chega
-// por aoMudarGeracoes() e aoConcluirAdaptacao().
+// por aoMudarGeracoes() e aoConcluirAdaptacao(). As cartas de apresentação (ver cartas.ts)
+// usam os mesmos eventos, com tipo "carta".
 
 import type {
   Adaptacao,
   AdaptacaoAberta,
+  Cobertura,
   Geracao,
   GeracaoConcluida,
+  PalavraChave,
   ResultadoExportar,
-  ResultadoGerar
+  ResultadoGerar,
+  TipoGeracao
 } from '../../../shared/adaptacoes'
 
 export type {
   Adaptacao,
   AdaptacaoAberta,
+  Cobertura,
+  ConferenciaPdf,
+  EstadoPalavraChave,
   Geracao,
   GeracaoConcluida,
+  ItemCobertura,
   Mudanca,
-  ResultadoExportar
+  PalavraChave,
+  ResultadoExportar,
+  TipoGeracao
 } from '../../../shared/adaptacoes'
 
 /** Versões do currículo adaptado para a vaga, da mais recente para a mais antiga */
@@ -52,13 +62,14 @@ export function gerarAdaptacao(
   return window.api.adaptacoes.gerar({ vagaId, curriculoBase, instrucao })
 }
 
-export function cancelarAdaptacao(vagaId: string): Promise<void> {
-  return window.api.adaptacoes.cancelar(vagaId)
+/** Cancela a geração em andamento (do currículo ou da carta) da vaga */
+export function cancelarGeracao(vagaId: string, tipo: TipoGeracao): Promise<void> {
+  return window.api.adaptacoes.cancelar(vagaId, tipo)
 }
 
 /** Tira o aviso de erro da última tentativa da vaga */
-export function descartarErroAdaptacao(vagaId: string): Promise<void> {
-  return window.api.adaptacoes.descartarErro(vagaId)
+export function descartarErroGeracao(vagaId: string, tipo: TipoGeracao): Promise<void> {
+  return window.api.adaptacoes.descartarErro(vagaId, tipo)
 }
 
 /** Gerações em andamento e as que falharam (as concluídas saem da lista) */
@@ -76,12 +87,34 @@ export function aoConcluirAdaptacao(callback: (concluida: GeracaoConcluida) => v
   return window.api.adaptacoes.aoConcluir(callback)
 }
 
-/** HTML da página do currículo (o mesmo do PDF), para a prévia */
-export function previaAdaptacao(texto: string, idioma: string): Promise<string> {
-  return window.api.adaptacoes.previa(texto, idioma)
+/** HTML da página do currículo ou da carta (o mesmo do PDF), para a prévia */
+export function previaDocumento(texto: string, idioma: string, tipo: TipoGeracao): Promise<string> {
+  return window.api.adaptacoes.previa(texto, idioma, tipo)
 }
 
-/** Pergunta onde salvar e gera o PDF (A4) do texto salvo da versão */
+/** Palavras-chave da vaga (vazio enquanto ela não tem nenhuma adaptação) */
+export function palavrasDaVaga(vagaId: string): Promise<PalavraChave[]> {
+  return window.api.adaptacoes.palavras(vagaId)
+}
+
+/**
+ * Cobertura das palavras-chave da vaga em `texto`, calculada pelo app. `fonte` é o texto de
+ * onde ele saiu. null se a vaga ainda não tem palavras-chave.
+ */
+export function calcularCobertura(
+  vagaId: string,
+  texto: string,
+  fonte: string
+): Promise<Cobertura | null> {
+  return window.api.adaptacoes.cobertura(vagaId, texto, fonte)
+}
+
+/** Copia o texto sem as marcações do Markdown, pronto para colar num formulário */
+export function copiarTexto(texto: string): Promise<void> {
+  return window.api.adaptacoes.copiar(texto)
+}
+
+/** Pergunta onde salvar, gera o PDF (A4) do texto salvo da versão e confere a leitura (ATS) */
 export function exportarPdf(id: number): Promise<ResultadoExportar> {
   return window.api.adaptacoes.exportarPdf(id)
 }

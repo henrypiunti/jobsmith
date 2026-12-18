@@ -1,39 +1,17 @@
-// Modelo de página do currículo adaptado (HTML) e exportação em PDF A4.
-// O mesmo HTML serve para a prévia na tela de revisão e para o PDF. É um documento à parte
-// do app, sempre em papel branco: as cores dele não seguem o tema (claro/escuro).
-// As fontes (IBM Plex Sans) vão embutidas no HTML, para o PDF sair igual em qualquer máquina.
-// Os imports ?asset usam caminho relativo: assim o build copia os arquivos para out/main.
+// Modelo de página do currículo adaptado e da carta de apresentação (HTML), e exportação em
+// PDF A4. O mesmo HTML serve para a prévia na tela de revisão e para o PDF. É um documento à
+// parte do app, sempre em papel branco: as cores dele não seguem o tema (claro/escuro).
+//
+// Pensado para ATS (sistemas de recrutamento que leem o PDF): uma coluna, sem ícones nem
+// imagens, nada em cabeçalho ou rodapé de página, e fonte do sistema (Arial ou equivalente).
+// Fontes do sistema entram no PDF como TrueType com mapa de caracteres, que os ATS leem bem;
+// fontes variáveis (como a IBM Plex do app) entrariam como Type 3, que alguns ATS não leem.
+// Ligaduras (fi, fl) ficam desligadas para o texto extraído sair letra por letra.
 
-import { readFileSync } from 'node:fs'
 import { BrowserWindow } from 'electron'
-import plexLatin from '../../node_modules/@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2?asset'
-import plexLatinExt from '../../node_modules/@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-ext-wght-normal.woff2?asset'
-import plexItalico from '../../node_modules/@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-italic.woff2?asset'
 import { markdownParaHtml } from './markdown'
 
-let fontesEmCache: string | undefined
-
-function fontes(): string {
-  if (fontesEmCache) return fontesEmCache
-  const fonte = (arquivo: string, estilo: string, faixa: string): string =>
-    `@font-face {
-      font-family: 'IBM Plex Sans';
-      font-style: ${estilo};
-      font-weight: 100 700;
-      src: url(data:font/woff2;base64,${readFileSync(arquivo).toString('base64')}) format('woff2');
-      unicode-range: ${faixa};
-    }`
-  const latin =
-    'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD'
-  const latinExt =
-    'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF'
-  fontesEmCache = [
-    fonte(plexLatin, 'normal', latin),
-    fonte(plexLatinExt, 'normal', latinExt),
-    fonte(plexItalico, 'italic', latin)
-  ].join('\n')
-  return fontesEmCache
-}
+export type TipoDocumento = 'curriculo' | 'carta'
 
 // Sóbrio: preto e cinzas, hierarquia por tamanho e peso, divisórias finas
 const ESTILO = `
@@ -42,7 +20,8 @@ const ESTILO = `
   html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body {
     margin: 0;
-    font-family: 'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif;
+    font-family: Arial, 'Liberation Sans', Helvetica, sans-serif;
+    font-variant-ligatures: none;
     font-size: 9.75pt;
     line-height: 1.45;
     color: #1d1d1d;
@@ -85,17 +64,25 @@ const ESTILO = `
   }
 `
 
-/** Documento HTML completo do currículo, a partir do Markdown */
-export function htmlDoCurriculo(markdown: string, idioma: string): string {
+// Carta: texto corrido, um pouco maior e mais espaçado
+const ESTILO_CARTA = `
+  body.carta { font-size: 10.5pt; line-height: 1.55; }
+  body.carta h1 { font-size: 16pt; }
+  body.carta h1 + p { margin-bottom: 14pt; }
+  body.carta p { margin-top: 9pt; }
+`
+
+/** Documento HTML completo do currículo ou da carta, a partir do Markdown */
+export function htmlDoDocumento(markdown: string, idioma: string, tipo: TipoDocumento): string {
   const lang = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(idioma) ? idioma : 'pt-BR'
   return `<!doctype html>
 <html lang="${lang}">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:">
-<style>${fontes()}${ESTILO}</style>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<style>${ESTILO}${ESTILO_CARTA}</style>
 </head>
-<body>
+<body class="${tipo}">
 <main>
 ${markdownParaHtml(markdown)}
 </main>
@@ -124,7 +111,7 @@ export async function gerarPdf(html: string): Promise<Buffer> {
   win.webContents.on('will-navigate', (event) => event.preventDefault())
   try {
     await win.loadURL(`data:text/html;charset=utf-8;base64,${Buffer.from(html).toString('base64')}`)
-    // Espera as fontes embutidas carregarem antes de medir e imprimir
+    // Espera as fontes carregarem antes de medir e imprimir
     // Mede com a largura útil da página (210mm menos as margens de 17mm), sem depender do
     // tamanho da janela oculta
     const altura = (await win.webContents.executeJavaScript(`document.fonts.ready.then(() => {

@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { cn } from '@/lib/utils'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
-import { aoConcluirAdaptacao, aoMudarGeracoes } from '@/services/adaptacoes'
+import { aoConcluirAdaptacao, aoMudarGeracoes, type TipoGeracao } from '@/services/adaptacoes'
 import { temControlesProprios } from '@/services/janela'
 import { marcarOnboardingVisto, onboardingVisto } from '@/services/onboarding'
 import type { Vaga } from '@/services/vagas'
@@ -24,23 +24,30 @@ import Vagas from '@/pages/Vagas'
 const NAVEGADOR = { page: 'navegador' as const, label: 'Navegador integrado', icon: Globe }
 const ADAPTACAO = { page: 'adaptacao' as const, label: 'Currículo adaptado', icon: FileText }
 
-/** Aviso de adaptação que terminou enquanto a pessoa estava em outra tela */
-type Aviso =
-  | { tipo: 'pronto'; vaga: Vaga; adaptacaoId: number }
+/** Aviso de currículo ou carta que terminou (ou falhou) enquanto a pessoa estava em outra tela */
+type Aviso = { documento: TipoGeracao } & (
+  | { tipo: 'pronto'; vaga: Vaga; id: number }
   | { tipo: 'erro'; vagaId: string; tituloVaga: string }
+)
+
+/** Revisão aberta: a vaga, o documento (currículo ou carta) e a versão (null = a mais recente) */
+interface Revisao {
+  vaga: Vaga
+  documento: TipoGeracao
+  versaoId: number | null
+}
 
 export default function App() {
   const [page, setPage] = useState<Page>('vagas')
   // Tela de onde o navegador integrado foi aberto, para voltar a ela ao fechar
   const [origemNavegador, setOrigemNavegador] = useState<Page>('vagas')
   const [guiaAberto, setGuiaAberto] = useState(false)
-  // Revisão do currículo adaptado: a vaga e a versão a abrir (null = a mais recente)
-  const [revisao, setRevisao] = useState<{ vaga: Vaga; versaoId: number | null } | null>(null)
+  const [revisao, setRevisao] = useState<Revisao | null>(null)
   // Vaga que Selecionadas mostra ao abrir (ex.: ao voltar da revisão)
   const [vagaFoco, setVagaFoco] = useState<string | null>(null)
   const [aviso, setAviso] = useState<Aviso | null>(null)
 
-  // Avisa quando uma adaptação termina ou falha, menos na revisão da própria vaga
+  // Avisa quando um currículo ou uma carta termina ou falha, menos na revisão da própria vaga
   const telaAtual = useRef({ page, vagaRevisao: revisao?.vaga.id })
   telaAtual.current = { page, vagaRevisao: revisao?.vaga.id }
   useEffect(() => {
@@ -49,17 +56,29 @@ export default function App() {
     const estados = new Map<string, string>()
     const cancelarGeracoes = aoMudarGeracoes((geracoes) => {
       for (const geracao of geracoes) {
-        if (geracao.status === 'erro' && estados.get(geracao.vagaId) === 'gerando') {
-          if (!naRevisao(geracao.vagaId)) {
-            setAviso({ tipo: 'erro', vagaId: geracao.vagaId, tituloVaga: geracao.tituloVaga })
-          }
+        const anterior = estados.get(`${geracao.tipo}:${geracao.vagaId}`)
+        if (geracao.status === 'erro' && anterior === 'gerando' && !naRevisao(geracao.vagaId)) {
+          setAviso({
+            tipo: 'erro',
+            documento: geracao.tipo,
+            vagaId: geracao.vagaId,
+            tituloVaga: geracao.tituloVaga
+          })
         }
       }
       estados.clear()
-      for (const geracao of geracoes) estados.set(geracao.vagaId, geracao.status)
+      for (const geracao of geracoes) {
+        estados.set(`${geracao.tipo}:${geracao.vagaId}`, geracao.status)
+      }
     })
-    const cancelarConcluidas = aoConcluirAdaptacao(({ adaptacao, vaga }) => {
-      if (!naRevisao(vaga.id)) setAviso({ tipo: 'pronto', vaga, adaptacaoId: adaptacao.id })
+    const cancelarConcluidas = aoConcluirAdaptacao((concluida) => {
+      if (naRevisao(concluida.vaga.id)) return
+      setAviso({
+        tipo: 'pronto',
+        documento: concluida.tipo,
+        vaga: concluida.vaga,
+        id: concluida.tipo === 'carta' ? concluida.carta.id : concluida.adaptacao.id
+      })
     })
     return () => {
       cancelarGeracoes()
@@ -69,8 +88,12 @@ export default function App() {
 
   const fecharAviso = useCallback(() => setAviso(null), [])
 
-  function abrirRevisao(vaga: Vaga, versaoId: number | null = null) {
-    setRevisao({ vaga, versaoId })
+  function abrirRevisao(
+    vaga: Vaga,
+    documento: TipoGeracao = 'curriculo',
+    versaoId: number | null = null
+  ) {
+    setRevisao({ vaga, documento, versaoId })
     setPage('adaptacao')
   }
 
@@ -81,7 +104,7 @@ export default function App() {
 
   function abrirAviso() {
     if (!aviso) return
-    if (aviso.tipo === 'pronto') abrirRevisao(aviso.vaga, aviso.adaptacaoId)
+    if (aviso.tipo === 'pronto') abrirRevisao(aviso.vaga, aviso.documento, aviso.id)
     else irParaSelecionadas(aviso.vagaId)
     setAviso(null)
   }
@@ -168,8 +191,9 @@ export default function App() {
             />
           ) : page === 'adaptacao' && revisao ? (
             <Adaptacao
-              key={revisao.vaga.id}
+              key={`${revisao.vaga.id}:${revisao.documento}:${revisao.versaoId}`}
               vaga={revisao.vaga}
+              documentoInicial={revisao.documento}
               versaoInicialId={revisao.versaoId}
               onVoltar={() => irParaSelecionadas(revisao.vaga.id)}
               onIrParaPerfil={() => setPage('perfil')}
@@ -196,8 +220,9 @@ export default function App() {
       <Onboarding open={guiaAberto} onOpenChange={alterarGuia} onNavigate={setPage} />
       {aviso && (
         <AvisoAdaptacao
-          key={aviso.tipo === 'pronto' ? aviso.adaptacaoId : aviso.vagaId}
+          key={aviso.tipo === 'pronto' ? `${aviso.documento}:${aviso.id}` : aviso.vagaId}
           tipo={aviso.tipo}
+          documento={aviso.documento}
           tituloVaga={aviso.tipo === 'pronto' ? aviso.vaga.titulo : aviso.tituloVaga}
           onAbrir={abrirAviso}
           onFechar={fecharAviso}

@@ -11,12 +11,18 @@ import type { ResultadoAdicionar, ResultadoExtracao, Skill } from '../shared/ski
 import type { EstadoContasClaude, ResultadoConta } from '../shared/claude'
 import type {
   Adaptacao,
+  Carta,
+  Cobertura,
   Geracao,
   GeracaoConcluida,
+  PalavraChave,
+  PedidoCarta,
   PedidoGeracao,
   ResultadoAbrir,
+  ResultadoAbrirCarta,
   ResultadoExportar,
-  ResultadoGerar
+  ResultadoGerar,
+  TipoGeracao
 } from '../shared/adaptacoes'
 
 export interface EstadoNavegador {
@@ -134,13 +140,21 @@ const adaptacoes = {
     ipcRenderer.invoke('adaptacoes:salvar', id, texto),
   gerar: (pedido: PedidoGeracao): Promise<ResultadoGerar> =>
     ipcRenderer.invoke('adaptacoes:gerar', pedido),
-  cancelar: (vagaId: string): Promise<void> => ipcRenderer.invoke('adaptacoes:cancelar', vagaId),
-  descartarErro: (vagaId: string): Promise<void> =>
-    ipcRenderer.invoke('adaptacoes:descartar-erro', vagaId),
+  cancelar: (vagaId: string, tipo: TipoGeracao): Promise<void> =>
+    ipcRenderer.invoke('adaptacoes:cancelar', vagaId, tipo),
+  descartarErro: (vagaId: string, tipo: TipoGeracao): Promise<void> =>
+    ipcRenderer.invoke('adaptacoes:descartar-erro', vagaId, tipo),
   geracoes: (): Promise<Geracao[]> => ipcRenderer.invoke('adaptacoes:geracoes'),
   // HTML completo da página do currículo (o mesmo do PDF), para a prévia
-  previa: (texto: string, idioma: string): Promise<string> =>
-    ipcRenderer.invoke('adaptacoes:previa', texto, idioma),
+  previa: (texto: string, idioma: string, tipo: TipoGeracao): Promise<string> =>
+    ipcRenderer.invoke('adaptacoes:previa', texto, idioma, tipo),
+  // Palavras-chave da vaga e a cobertura delas num texto (fonte: de onde o texto saiu)
+  palavras: (vagaId: string): Promise<PalavraChave[]> =>
+    ipcRenderer.invoke('adaptacoes:palavras', vagaId),
+  cobertura: (vagaId: string, texto: string, fonte: string): Promise<Cobertura | null> =>
+    ipcRenderer.invoke('adaptacoes:cobertura', vagaId, texto, fonte),
+  // Copia o texto sem as marcações do Markdown
+  copiar: (texto: string): Promise<void> => ipcRenderer.invoke('adaptacoes:copiar', texto),
   exportarPdf: (id: number): Promise<ResultadoExportar> =>
     ipcRenderer.invoke('adaptacoes:exportar-pdf', id),
   abrirArquivo: (caminho: string): Promise<void> =>
@@ -178,6 +192,21 @@ const janela = {
   }
 }
 
+// Cartas de apresentação por vaga (ver src/main/cartas.ts). A geração segue pelos mesmos
+// eventos de adaptacoes (tipo "carta").
+const cartas = {
+  listarPorVaga: (vagaId: string): Promise<Carta[]> =>
+    ipcRenderer.invoke('cartas:listar-por-vaga', vagaId),
+  contarPorVaga: (): Promise<Record<string, number>> => ipcRenderer.invoke('cartas:contar-por-vaga'),
+  abrir: (id: number): Promise<ResultadoAbrirCarta> => ipcRenderer.invoke('cartas:abrir', id),
+  salvar: (id: number, texto: string): Promise<void> =>
+    ipcRenderer.invoke('cartas:salvar', id, texto),
+  gerar: (pedido: PedidoCarta): Promise<ResultadoGerar> => ipcRenderer.invoke('cartas:gerar', pedido),
+  exportarPdf: (id: number): Promise<ResultadoExportar> =>
+    ipcRenderer.invoke('cartas:exportar-pdf', id),
+  abrirPasta: (id: number): Promise<void> => ipcRenderer.invoke('cartas:abrir-pasta', id)
+}
+
 const api = {
   navegador,
   curriculos,
@@ -185,6 +214,7 @@ const api = {
   skills,
   claude,
   adaptacoes,
+  cartas,
   setTheme: (theme: 'light' | 'dark' | 'system'): Promise<void> =>
     ipcRenderer.invoke('theme:set', theme),
   janela

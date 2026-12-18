@@ -131,3 +131,24 @@ export function nomeNoMarkdown(markdown: string): string | null {
   const titulo = /^#\s+(.+?)\s*#*\s*$/m.exec(markdown)
   return titulo ? titulo[1].replace(/[*_`]/g, '').trim() || null : null
 }
+
+/** Texto simples, sem as marcações do Markdown (para copiar e colar num formulário) */
+export function markdownParaTexto(markdown: string): string {
+  return markdown
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((linha) =>
+      linha
+        .replace(/^#{1,6}\s+/, '')
+        .replace(/^(\s*)[-*+]\s+/, '$1• ')
+        .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '$1 ($2)')
+        .replace(/\*\*(.+?)\*\*|__(.+?)__/g, '$1$2')
+        .replace(/(^|[^*\w])\*(?!\s)(.+?)(?<!\s)\*(?!\*)/g, '$1$2')
+        .replace(/(^|[^_\w])_(?!\s)(.+?)(?<!\s)_(?!\w)/g, '$1$2')
+        .replace(/`([^`]+)`/g, '$1')
+        .replace(/\s+$/, '')
+    )
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
