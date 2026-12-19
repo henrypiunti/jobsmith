@@ -129,6 +129,10 @@ export function banco(): DatabaseSync {
   if (!db) {
     db = new DatabaseSync(caminhoBanco())
     db.exec('PRAGMA journal_mode = WAL')
+    // O SQLite vem com as chaves estrangeiras desligadas, e a escolha vale por conexão.
+    // Ligadas, excluir uma vaga apaga junto as adaptações, cartas e palavras-chave dela
+    // (ON DELETE CASCADE).
+    db.exec('PRAGMA foreign_keys = ON')
     migrar(db)
   }
   return db
