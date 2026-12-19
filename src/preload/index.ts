@@ -3,6 +3,7 @@ import type {
   EdicaoVaga,
   NovaVaga,
   PaginaVagas,
+  PeriodoCadastro,
   ResultadoCriarVaga,
   StatusVaga,
   Vaga,
@@ -101,14 +102,17 @@ const curriculos = {
 
 // Vagas no banco SQLite local (ver src/main/vagas.ts)
 const vagas = {
-  listar: (page: number, pageSize: number): Promise<PaginaVagas> =>
-    ipcRenderer.invoke('vagas:listar', page, pageSize),
+  listar: (
+    page: number,
+    pageSize: number,
+    periodo: PeriodoCadastro = 'todas'
+  ): Promise<PaginaVagas> => ipcRenderer.invoke('vagas:listar', page, pageSize, periodo),
   listarSelecionadas: (): Promise<Vaga[]> => ipcRenderer.invoke('vagas:listar-selecionadas'),
   listarIdsPorStatus: (status: StatusVaga): Promise<string[]> =>
     ipcRenderer.invoke('vagas:ids-por-status', status),
   alterarStatus: (id: string, status: StatusVaga): Promise<void> =>
     ipcRenderer.invoke('vagas:alterar-status', id, status),
-  buscarPorUrl: (url: string): Promise<VagaManual | Vaga | null> =>
+  buscarPorUrl: (url: string): Promise<VagaManual | null> =>
     ipcRenderer.invoke('vagas:buscar-por-url', url),
   criar: (dados: NovaVaga): Promise<ResultadoCriarVaga> => ipcRenderer.invoke('vagas:criar', dados),
   listarManuais: (): Promise<VagaManual[]> => ipcRenderer.invoke('vagas:listar-manuais'),

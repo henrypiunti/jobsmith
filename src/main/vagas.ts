@@ -1,5 +1,6 @@
-// Vagas gravadas no banco SQLite (tabela jobs, ver banco.ts).
-// Converte as linhas do banco (em inglês) para os tipos usados no app (em português).
+// Vagas gravadas no banco SQLite (tabela jobs, ver banco.ts), todas salvas pela pessoa com o
+// navegador integrado. Converte as linhas do banco (em inglês) para os tipos usados no app
+// (em português).
 
 import { randomUUID } from 'node:crypto'
 import { ipcMain } from 'electron'
@@ -8,6 +9,7 @@ import type {
   Modalidade,
   NovaVaga,
   PaginaVagas,
+  PeriodoCadastro,
   ResultadoCriarVaga,
   StatusVaga,
   Vaga,
@@ -15,9 +17,10 @@ import type {
 } from '../shared/vagas'
 import { banco } from './banco'
 
+// As colunas source e published_at continuam na tabela, mas não são lidas: toda vaga é gravada
+// com source = 'manual', e a data da vaga é created_at.
 interface LinhaJob {
   id: string
-  source: 'manual' | 'api'
   status: 'new' | 'interested' | 'skipped'
   title: string
   company: string
@@ -29,7 +32,6 @@ interface LinhaJob {
   work_mode: 'onsite' | 'hybrid' | 'remote' | null
   description: string | null
   site_name: string
-  published_at: string | null
   created_at: string
 }
 
@@ -71,7 +73,6 @@ function nomeDoSite(url: string): string {
 function paraVaga(linha: LinhaJob): Vaga {
   return {
     id: linha.id,
-    origem: linha.source,
     titulo: linha.title,
     cargo: linha.role ?? '',
     empresa: linha.company,
@@ -79,7 +80,7 @@ function paraVaga(linha: LinhaJob): Vaga {
     estado: linha.state ?? '',
     cidade: linha.city ?? '',
     modalidade: linha.work_mode ? MODALIDADE_APP[linha.work_mode] : null,
-    publicadaEm: linha.published_at ?? linha.created_at,
+    criadaEm: linha.created_at,
     descricao: linha.description ?? '',
     site: { nome: linha.site_name, url: linha.url }
   }
@@ -88,7 +89,6 @@ function paraVaga(linha: LinhaJob): Vaga {
 function paraVagaManual(linha: LinhaJob): VagaManual {
   return {
     id: linha.id,
-    origem: 'manual',
     titulo: linha.title,
     empresa: linha.company,
     url: linha.url,
@@ -143,21 +143,49 @@ function lerEdicao(dados: unknown): EdicaoVaga {
   }
 }
 
-/** Vagas das integrações (sem as puladas), das mais recentes para as mais antigas. */
-function listar(page: unknown, pageSize: unknown): PaginaVagas {
+/** Dias de cada período, contando hoje (sem entrada: sem filtro) */
+const DIAS_DO_PERIODO: Partial<Record<PeriodoCadastro, number>> = {
+  hoje: 1,
+  '7dias': 7,
+  '30dias': 30
+}
+
+/**
+ * Início do período (00:00 no fuso da máquina) em ISO 8601, ou null para todas as datas.
+ * Valor desconhecido conta como todas.
+ */
+function inicioDoPeriodo(periodo: unknown): string | null {
+  const dias =
+    typeof periodo === 'string' && Object.hasOwn(DIAS_DO_PERIODO, periodo)
+      ? DIAS_DO_PERIODO[periodo as PeriodoCadastro]
+      : undefined
+  if (!dias) return null
+  const inicio = new Date()
+  inicio.setHours(0, 0, 0, 0)
+  inicio.setDate(inicio.getDate() - (dias - 1))
+  return inicio.toISOString()
+}
+
+/** Vagas salvas (sem as puladas), das mais recentes para as mais antigas. */
+function listar(page: unknown, pageSize: unknown, periodo: unknown): PaginaVagas {
   const pagina = Number.isInteger(page) && (page as number) > 0 ? (page as number) : 1
   const tamanho =
     Number.isInteger(pageSize) && (pageSize as number) > 0 ? Math.min(pageSize as number, 100) : 10
 
+  // created_at é gravado com toISOString(), então a comparação de texto segue a ordem das datas
+  const desde = inicioDoPeriodo(periodo)
+  const onde = `status != 'skipped'${desde ? ' AND created_at >= ?' : ''}`
+  const filtro = desde ? [desde] : []
+
   const { total } = banco()
-    .prepare("SELECT COUNT(*) AS total FROM jobs WHERE source = 'api' AND status != 'skipped'")
-    .get() as { total: number }
+    .prepare(`SELECT COUNT(*) AS total FROM jobs WHERE ${onde}`)
+    .get(...filtro) as { total: number }
   const linhas = banco()
     .prepare(
-      `SELECT * FROM jobs WHERE source = 'api' AND status != 'skipped'
-       ORDER BY COALESCE(published_at, created_at) DESC LIMIT ? OFFSET ?`
+      `SELECT * FROM jobs WHERE ${onde}
+       ORDER BY created_at DESC LIMIT ? OFFSET ?`
     )
-    .all(tamanho, (pagina - 1) * tamanho) as unknown as LinhaJob[]
+    .all(...filtro, tamanho, (pagina - 1) * tamanho) as unknown as LinhaJob[]
 
   return { items: linhas.map(paraVaga), total, page: pagina, pageSize: tamanho }
 }
@@ -198,15 +226,17 @@ function buscarLinhaPorUrl(url: string): LinhaJob | undefined {
     | undefined
 }
 
-/** Vaga já salva com este link (manual ou das integrações), ou null. */
-function buscarPorUrl(url: unknown): VagaManual | Vaga | null {
+/** Vaga já salva com este link, ou null. */
+function buscarPorUrl(url: unknown): VagaManual | null {
   if (typeof url !== 'string') return null
   const linha = buscarLinhaPorUrl(url)
-  if (!linha) return null
-  return linha.source === 'manual' ? paraVagaManual(linha) : paraVaga(linha)
+  return linha ? paraVagaManual(linha) : null
 }
 
-/** Cria uma vaga manual; ela já entra com status "interesse" (aparece em Selecionadas). */
+/**
+ * Cria uma vaga manual; ela já entra com status "interesse" (aparece em Selecionadas).
+ * source = 'manual' só porque a coluna ainda existe e é obrigatória.
+ */
 function criar(dados: unknown): ResultadoCriarVaga {
   const vaga = lerNovaVaga(dados)
   if (buscarLinhaPorUrl(vaga.url)) return { duplicada: true }
@@ -304,14 +334,14 @@ function excluir(id: unknown): void {
 
 function listarManuais(): VagaManual[] {
   const linhas = banco()
-    .prepare("SELECT * FROM jobs WHERE source = 'manual' ORDER BY created_at DESC")
+    .prepare('SELECT * FROM jobs ORDER BY created_at DESC')
     .all() as unknown as LinhaJob[]
   return linhas.map(paraVagaManual)
 }
 
 export function registrarIpcVagas(): void {
-  ipcMain.handle('vagas:listar', (_event, page: unknown, pageSize: unknown) =>
-    listar(page, pageSize)
+  ipcMain.handle('vagas:listar', (_event, page: unknown, pageSize: unknown, periodo: unknown) =>
+    listar(page, pageSize, periodo)
   )
   ipcMain.handle('vagas:listar-selecionadas', () => listarSelecionadas())
   ipcMain.handle('vagas:ids-por-status', (_event, status: unknown) => idsPorStatus(status))
