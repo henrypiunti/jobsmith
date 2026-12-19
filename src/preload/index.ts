@@ -7,7 +7,12 @@ import type {
   Vaga,
   VagaManual
 } from '../shared/vagas'
-import type { ResultadoAdicionar, ResultadoExtracao, Skill } from '../shared/skills'
+import type {
+  ResultadoAdicionar,
+  ResultadoExtracao,
+  ResultadoOndeUsei,
+  Skill
+} from '../shared/skills'
 import type { EstadoContasClaude, ResultadoConta } from '../shared/claude'
 import type {
   Adaptacao,
@@ -110,11 +115,14 @@ const vagas = {
 
 // Skills da pessoa no banco SQLite, extraídas do currículo padrão pelo Claude Code ou
 // adicionadas à mão (ver src/main/skills.ts). As funções devolvem a lista atualizada.
+// ondeUsei define ou limpa (texto vazio) onde a pessoa usou uma skill adicionada à mão.
 const skills = {
   listar: (): Promise<Skill[]> => ipcRenderer.invoke('skills:listar'),
   extrair: (): Promise<ResultadoExtracao> => ipcRenderer.invoke('skills:extrair'),
   adicionar: (nome: string): Promise<ResultadoAdicionar> =>
     ipcRenderer.invoke('skills:adicionar', nome),
+  ondeUsei: (id: number, texto: string): Promise<ResultadoOndeUsei> =>
+    ipcRenderer.invoke('skills:onde-usei', id, texto),
   remover: (id: number): Promise<Skill[]> => ipcRenderer.invoke('skills:remover', id)
 }
 

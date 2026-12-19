@@ -1,10 +1,20 @@
 // Skills da pessoa (tabela skills, ver banco.ts), usadas depois para filtrar as vagas.
 // Podem ser extraídas do currículo padrão pelo Claude Code ou adicionadas à mão.
 // Cada extração substitui as skills extraídas antes; as adicionadas à mão continuam.
+//
+// As adicionadas à mão podem ter um "onde usei" (coluna context), e entram na adaptação do
+// currículo (ver adaptacoes.ts): sem ele, só em Habilidades e no Resumo; com ele, também nos
+// itens do cargo ou projeto indicado. As extraídas já estão no currículo e não precisam disso.
 
 import { extname } from 'node:path'
 import { ipcMain } from 'electron'
-import type { OrigemSkill, ResultadoAdicionar, ResultadoExtracao, Skill } from '../shared/skills'
+import type {
+  OrigemSkill,
+  ResultadoAdicionar,
+  ResultadoExtracao,
+  ResultadoOndeUsei,
+  Skill
+} from '../shared/skills'
 import { banco } from './banco'
 import { ErroClaude, executarClaude } from './claude'
 import { listar as listarCurriculos, pasta as pastaCurriculos } from './curriculos'
@@ -13,6 +23,7 @@ interface LinhaSkill {
   id: number
   name: string
   source: 'extracted' | 'manual'
+  context: string | null
   created_at: string
 }
 
@@ -23,6 +34,7 @@ const ORIGEM_APP = { extracted: 'extraida', manual: 'manual' } as const
 // Formatos que o Claude Code consegue ler (DOCX ele não lê)
 const FORMATOS_LIDOS = ['pdf', 'md', 'txt']
 const TAMANHO_MAXIMO = 60
+const TAMANHO_ONDE_USEI = 200 // o mesmo em services/skills.ts
 
 const ESQUEMA = {
   type: 'object',
@@ -63,15 +75,21 @@ function paraSkill(linha: LinhaSkill): Skill {
     id: linha.id,
     nome: linha.name,
     origem: ORIGEM_APP[linha.source],
+    ondeUsei: linha.source === 'manual' ? linha.context : null,
     criadaEm: linha.created_at
   }
 }
 
 function listar(): Skill[] {
   const linhas = banco()
-    .prepare('SELECT id, name, source, created_at FROM skills ORDER BY name COLLATE NOCASE')
+    .prepare('SELECT id, name, source, context, created_at FROM skills ORDER BY name COLLATE NOCASE')
     .all() as unknown as LinhaSkill[]
   return linhas.map(paraSkill)
+}
+
+/** Skills adicionadas à mão, com o "onde usei" (para a adaptação do currículo) */
+export function listarManuais(): Skill[] {
+  return listar().filter((skill) => skill.origem === 'manual')
 }
 
 function inserir(nome: string, origem: OrigemSkill): boolean {
@@ -145,6 +163,21 @@ function adicionar(nome: unknown): ResultadoAdicionar {
   return { skills: listar() }
 }
 
+/** Define o "onde usei" de uma skill manual; texto vazio limpa */
+function definirOndeUsei(id: unknown, texto: unknown): ResultadoOndeUsei {
+  if (typeof id !== 'number' || !Number.isInteger(id)) return { erro: 'Id inválido.' }
+  if (texto !== null && typeof texto !== 'string') return { erro: 'Texto inválido.' }
+  const limpo = limparNome(texto ?? '')
+  if (limpo.length > TAMANHO_ONDE_USEI) {
+    return { erro: `Use até ${TAMANHO_ONDE_USEI} caracteres.` }
+  }
+  const resultado = banco()
+    .prepare('UPDATE skills SET context = ? WHERE id = ? AND source = ?')
+    .run(limpo || null, id, ORIGEM.manual)
+  if (resultado.changes === 0) return { erro: 'Skill não encontrada entre as adicionadas à mão.' }
+  return { skills: listar() }
+}
+
 function remover(id: unknown): Skill[] {
   if (typeof id !== 'number' || !Number.isInteger(id)) throw new Error('Id inválido.')
   banco().prepare('DELETE FROM skills WHERE id = ?').run(id)
@@ -155,5 +188,8 @@ export function registrarIpcSkills(): void {
   ipcMain.handle('skills:listar', () => listar())
   ipcMain.handle('skills:extrair', () => extrair())
   ipcMain.handle('skills:adicionar', (_event, nome: unknown) => adicionar(nome))
+  ipcMain.handle('skills:onde-usei', (_event, id: unknown, texto: unknown) =>
+    definirOndeUsei(id, texto)
+  )
   ipcMain.handle('skills:remover', (_event, id: unknown) => remover(id))
 }
