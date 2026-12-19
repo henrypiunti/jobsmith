@@ -54,12 +54,14 @@ export function salvarAdaptacao(id: number, texto: string): Promise<void> {
   return window.api.adaptacoes.salvar(id, texto)
 }
 
+/** `usarSkills`: passa as skills adicionadas à mão no perfil (padrão: sim) */
 export function gerarAdaptacao(
   vagaId: string,
   curriculoBase: string,
-  instrucao?: string
+  instrucao?: string,
+  usarSkills = true
 ): Promise<ResultadoGerar> {
-  return window.api.adaptacoes.gerar({ vagaId, curriculoBase, instrucao })
+  return window.api.adaptacoes.gerar({ vagaId, curriculoBase, instrucao, usarSkills })
 }
 
 /** Cancela a geração em andamento (do currículo ou da carta) da vaga */
