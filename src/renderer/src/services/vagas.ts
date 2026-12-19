@@ -23,7 +23,8 @@ export type {
 } from '../../../shared/vagas'
 
 /**
- * Lista as vagas das integrações (sem as puladas), das mais recentes para as mais antigas.
+ * Lista todas as vagas, manuais e das integrações (sem as puladas), das mais recentes para as
+ * mais antigas.
  * `periodo` limita pela data de cadastro.
  */
 export function listarVagas(

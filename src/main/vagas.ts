@@ -167,7 +167,10 @@ function inicioDoPeriodo(periodo: unknown): string | null {
   return inicio.toISOString()
 }
 
-/** Vagas das integrações (sem as puladas), das mais recentes para as mais antigas. */
+/**
+ * Todas as vagas, manuais e das integrações (sem as puladas), das mais recentes para as mais
+ * antigas.
+ */
 function listar(page: unknown, pageSize: unknown, periodo: unknown): PaginaVagas {
   const pagina = Number.isInteger(page) && (page as number) > 0 ? (page as number) : 1
   const tamanho =
@@ -175,7 +178,7 @@ function listar(page: unknown, pageSize: unknown, periodo: unknown): PaginaVagas
 
   // created_at é gravado com toISOString(), então a comparação de texto segue a ordem das datas
   const desde = inicioDoPeriodo(periodo)
-  const onde = `source = 'api' AND status != 'skipped'${desde ? ' AND created_at >= ?' : ''}`
+  const onde = `status != 'skipped'${desde ? ' AND created_at >= ?' : ''}`
   const filtro = desde ? [desde] : []
 
   const { total } = banco()

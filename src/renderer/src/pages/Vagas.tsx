@@ -148,7 +148,7 @@ export default function Vagas({ onAbrirNavegador }: VagasProps) {
               <>
                 <span className="font-mono tabular-nums">{total}</span>{' '}
                 <span className="text-muted-foreground">
-                  {total === 1 ? 'vaga nova' : 'vagas novas'}
+                  {total === 1 ? 'vaga' : 'vagas'}
                 </span>
               </>
             )}
@@ -217,10 +217,9 @@ export default function Vagas({ onAbrirNavegador }: VagasProps) {
             </div>
           ) : (
             <div className="space-y-1 px-4 py-8 text-sm">
-              <p className="font-medium">Nenhuma vaga nova</p>
+              <p className="font-medium">Nenhuma vaga salva</p>
               <p className="text-muted-foreground">
-                Quando as integrações trouxerem vagas, elas aparecem aqui. Achou uma em outro
-                site? Use o botão + acima.
+                Use o botão + para salvar uma vaga pelo navegador integrado.
               </p>
             </div>
           )}
@@ -279,9 +278,8 @@ export default function Vagas({ onAbrirNavegador }: VagasProps) {
             <div className="max-w-sm space-y-3 text-sm">
               <p className="font-medium">Sua bancada está vazia</p>
               <p className="text-muted-foreground">
-                As vagas das integrações chegam nesta lista. Enquanto isso, abra o navegador
-                integrado, encontre uma vaga em qualquer site e salve com o texto da própria
-                página.
+                Abra o navegador integrado, encontre uma vaga em qualquer site e salve com o
+                texto da própria página. Ela aparece nesta lista.
               </p>
               <Button variant="outline" size="sm" onClick={onAbrirNavegador}>
                 Abrir o navegador integrado
