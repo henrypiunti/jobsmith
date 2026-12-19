@@ -8,6 +8,11 @@ export interface Skill {
   id: number
   nome: string // como é exibida, ex.: "Vue.js"
   origem: OrigemSkill
+  /**
+   * Onde a pessoa usou a skill (texto livre curto, ex.: "Projeto X na Acme, 2024").
+   * Só nas manuais; as extraídas já vêm do currículo e ficam com null.
+   */
+  ondeUsei: string | null
   criadaEm: string // ISO 8601
 }
 
@@ -19,3 +24,6 @@ export type ResultadoExtracao = { skills: Skill[]; extraidas: number } | { erro:
 
 /** Resultado de adicionar uma skill à mão: a lista atualizada ou o erro */
 export type ResultadoAdicionar = { skills: Skill[] } | { erro: string }
+
+/** Resultado de definir ou limpar o "onde usei" de uma skill manual: a lista atualizada ou o erro */
+export type ResultadoOndeUsei = { skills: Skill[] } | { erro: string }

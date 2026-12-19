@@ -92,7 +92,12 @@ export function useTextoEditavel(gravar: (id: number, texto: string) => Promise<
  * Cobertura das palavras-chave da vaga em `texto`, recalculada pouco depois de cada edição.
  * undefined enquanto calcula pela primeira vez; null se a vaga não tem palavras-chave.
  */
-export function useCobertura(vagaId: string, texto: string | null, fonte: string) {
+export function useCobertura(
+  vagaId: string,
+  texto: string | null,
+  fonte: string,
+  tipo: TipoGeracao
+) {
   const [cobertura, setCobertura] = useState<Cobertura | null>()
   const primeira = useRef(true)
 
@@ -100,7 +105,7 @@ export function useCobertura(vagaId: string, texto: string | null, fonte: string
     if (texto === null) return
     let ativo = true
     const timer = setTimeout(
-      () => calcularCobertura(vagaId, texto, fonte).then((c) => ativo && setCobertura(c)),
+      () => calcularCobertura(vagaId, texto, fonte, tipo).then((c) => ativo && setCobertura(c)),
       primeira.current ? 0 : ESPERA_COBERTURA
     )
     primeira.current = false
@@ -108,7 +113,7 @@ export function useCobertura(vagaId: string, texto: string | null, fonte: string
       ativo = false
       clearTimeout(timer)
     }
-  }, [vagaId, texto, fonte])
+  }, [vagaId, texto, fonte, tipo])
 
   return cobertura
 }

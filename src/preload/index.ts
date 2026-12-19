@@ -8,7 +8,12 @@ import type {
   Vaga,
   VagaManual
 } from '../shared/vagas'
-import type { ResultadoAdicionar, ResultadoExtracao, Skill } from '../shared/skills'
+import type {
+  ResultadoAdicionar,
+  ResultadoExtracao,
+  ResultadoOndeUsei,
+  Skill
+} from '../shared/skills'
 import type { EstadoContasClaude, ResultadoConta } from '../shared/claude'
 import type {
   Adaptacao,
@@ -114,11 +119,14 @@ const vagas = {
 
 // Skills da pessoa no banco SQLite, extraídas do currículo padrão pelo Claude Code ou
 // adicionadas à mão (ver src/main/skills.ts). As funções devolvem a lista atualizada.
+// ondeUsei define ou limpa (texto vazio) onde a pessoa usou uma skill adicionada à mão.
 const skills = {
   listar: (): Promise<Skill[]> => ipcRenderer.invoke('skills:listar'),
   extrair: (): Promise<ResultadoExtracao> => ipcRenderer.invoke('skills:extrair'),
   adicionar: (nome: string): Promise<ResultadoAdicionar> =>
     ipcRenderer.invoke('skills:adicionar', nome),
+  ondeUsei: (id: number, texto: string): Promise<ResultadoOndeUsei> =>
+    ipcRenderer.invoke('skills:onde-usei', id, texto),
   remover: (id: number): Promise<Skill[]> => ipcRenderer.invoke('skills:remover', id)
 }
 
@@ -155,8 +163,14 @@ const adaptacoes = {
   // Palavras-chave da vaga e a cobertura delas num texto (fonte: de onde o texto saiu)
   palavras: (vagaId: string): Promise<PalavraChave[]> =>
     ipcRenderer.invoke('adaptacoes:palavras', vagaId),
-  cobertura: (vagaId: string, texto: string, fonte: string): Promise<Cobertura | null> =>
-    ipcRenderer.invoke('adaptacoes:cobertura', vagaId, texto, fonte),
+  // (no currículo, as skills adicionadas à mão no perfil também contam como fonte)
+  cobertura: (
+    vagaId: string,
+    texto: string,
+    fonte: string,
+    tipo: TipoGeracao
+  ): Promise<Cobertura | null> =>
+    ipcRenderer.invoke('adaptacoes:cobertura', vagaId, texto, fonte, tipo),
   // Copia o texto sem as marcações do Markdown
   copiar: (texto: string): Promise<void> => ipcRenderer.invoke('adaptacoes:copiar', texto),
   exportarPdf: (id: number): Promise<ResultadoExportar> =>

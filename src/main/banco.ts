@@ -90,6 +90,11 @@ const MIGRACOES = [
     created_at    TEXT NOT NULL,
     UNIQUE (job_id, version)
   );
+  `,
+  // "Onde usei" das skills manuais: texto livre curto (ex.: "Projeto X na Acme, 2024"), usado
+  // na adaptação do currículo para saber onde a skill pode entrar (ver adaptacoes.ts).
+  `
+  ALTER TABLE skills ADD COLUMN context TEXT;
   `
 ]
 

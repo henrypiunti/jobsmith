@@ -61,6 +61,8 @@ export interface PedidoGeracao {
   vagaId: string
   curriculoBase: string
   instrucao?: string
+  /** Passa as skills adicionadas à mão no perfil para o Claude Code (padrão: true) */
+  usarSkills?: boolean
 }
 
 /** Pedido de carta: a versão do currículo adaptado que serve de fonte e a instrução */

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -20,6 +21,7 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { gerarAdaptacao } from '@/services/adaptacoes'
 import { listarCurriculos, type Curriculo } from '@/services/curriculos'
+import { listarSkills } from '@/services/skills'
 import type { Vaga } from '@/services/vagas'
 
 /** O Claude Code não lê DOCX */
@@ -35,7 +37,10 @@ interface DialogoAdaptarProps {
   onIrParaPerfil: () => void
 }
 
-/** Pede a adaptação: escolha do currículo base e uma instrução opcional */
+/**
+ * Pede a adaptação: escolha do currículo base, uma instrução opcional e, se houver skills
+ * adicionadas à mão no perfil, se elas entram
+ */
 export function DialogoAdaptar({
   vaga,
   open,
@@ -49,6 +54,9 @@ export function DialogoAdaptar({
   const [instrucao, setInstrucao] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState<string>()
+  // Quantas skills foram adicionadas à mão no perfil (a opção só aparece se houver)
+  const [skillsManuais, setSkillsManuais] = useState(0)
+  const [usarSkills, setUsarSkills] = useState(true)
 
   // A cada abertura, relê a pasta (a pessoa pode ter importado um currículo) e volta ao início
   useEffect(() => {
@@ -57,6 +65,14 @@ export function DialogoAdaptar({
     setErro(undefined)
     setInstrucao(instrucaoInicial ?? '')
     setCurriculos(undefined)
+    setUsarSkills(true)
+    listarSkills()
+      .then((skills) => {
+        if (ativo) setSkillsManuais(skills.filter((skill) => skill.origem === 'manual').length)
+      })
+      .catch(() => {
+        if (ativo) setSkillsManuais(0)
+      })
     listarCurriculos().then((lista) => {
       if (!ativo) return
       setCurriculos(lista)
@@ -75,7 +91,8 @@ export function DialogoAdaptar({
     setEnviando(true)
     setErro(undefined)
     try {
-      const resultado = await gerarAdaptacao(vaga.id, base, instrucao)
+      const comSkills = skillsManuais > 0 && usarSkills
+      const resultado = await gerarAdaptacao(vaga.id, base, instrucao, comSkills)
       if ('erro' in resultado) setErro(resultado.erro)
       else onOpenChange(false)
     } catch {
@@ -168,10 +185,32 @@ export function DialogoAdaptar({
                 />
               </div>
 
+              {skillsManuais > 0 && (
+                <div className="flex items-start gap-2">
+                  <Checkbox
+                    id="adaptar-skills"
+                    checked={usarSkills}
+                    onCheckedChange={(valor) => setUsarSkills(valor === true)}
+                    className="mt-0.5"
+                  />
+                  <div className="space-y-1">
+                    <Label htmlFor="adaptar-skills">Usar as skills do perfil</Label>
+                    <p className="text-sm text-muted-foreground">
+                      {skillsManuais === 1
+                        ? '1 adicionada à mão.'
+                        : `${skillsManuais} adicionadas à mão.`}{' '}
+                      Entram em Habilidades e no Resumo, e na experiência só onde você disse que
+                      usou.
+                    </p>
+                  </div>
+                </div>
+              )}
+
               <p className="text-sm leading-relaxed text-muted-foreground">
                 {!vaga.descricao && 'A vaga não tem descrição: a adaptação usa o título e o cargo. '}
-                O Claude Code só reescreve, reordena e destaca o que já está no currículo. Nada é
-                inventado e o original não é alterado.
+                O Claude Code só reescreve, reordena e destaca o que já está no currículo
+                {skillsManuais > 0 && usarSkills && ' e nas skills do perfil'}. Nada é inventado e
+                o original não é alterado.
               </p>
 
               {erro && (
