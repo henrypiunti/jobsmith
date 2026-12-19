@@ -40,6 +40,9 @@ export interface NovaVaga {
   descricao?: string
 }
 
+/** Campos que podem ser editados numa vaga (o link não muda) */
+export type EdicaoVaga = Omit<NovaVaga, 'url'>
+
 export interface VagaManual extends NovaVaga {
   id: string
   origem: 'manual'

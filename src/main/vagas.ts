@@ -4,6 +4,7 @@
 import { randomUUID } from 'node:crypto'
 import { ipcMain } from 'electron'
 import type {
+  EdicaoVaga,
   Modalidade,
   NovaVaga,
   PaginaVagas,
@@ -111,18 +112,25 @@ function lerStatus(valor: unknown): (typeof STATUS)[StatusVaga] {
   return STATUS[valor as StatusVaga]
 }
 
+const objeto = (dados: unknown): Record<string, unknown> =>
+  (typeof dados === 'object' && dados !== null ? dados : {}) as Record<string, unknown>
+
 function lerNovaVaga(dados: unknown): NovaVaga {
-  const d = (typeof dados === 'object' && dados !== null ? dados : {}) as Record<string, unknown>
+  const url = texto(objeto(dados).url)
+  const campos = lerEdicao(dados)
+  if (!url) throw new Error('O link da vaga é obrigatório.')
+  return { ...campos, url }
+}
+
+function lerEdicao(dados: unknown): EdicaoVaga {
+  const d = objeto(dados)
   const titulo = texto(d.titulo)
   const empresa = texto(d.empresa)
-  const url = texto(d.url)
   if (!titulo || !empresa) throw new Error('Título e empresa são obrigatórios.')
-  if (!url) throw new Error('O link da vaga é obrigatório.')
 
   return {
     titulo,
     empresa,
-    url,
     cargo: texto(d.cargo) ?? undefined,
     cidade: texto(d.cidade) ?? undefined,
     estado: texto(d.estado) ?? undefined,
@@ -233,6 +241,67 @@ function criar(dados: unknown): ResultadoCriarVaga {
   return { vaga: paraVagaManual(linha) }
 }
 
+/** Linha da vaga pelo id; erro se ela não existe */
+function buscarLinha(id: unknown): LinhaJob {
+  if (typeof id !== 'string') throw new Error('Vaga inválida.')
+  const linha = banco().prepare('SELECT * FROM jobs WHERE id = ?').get(id) as unknown as
+    | LinhaJob
+    | undefined
+  if (!linha) throw new Error('Vaga não encontrada.')
+  return linha
+}
+
+/**
+ * Edita os dados de uma vaga (o link não muda). Se o título, o cargo ou a descrição
+ * mudam, as palavras-chave extraídas da versão anterior são apagadas: a próxima adaptação
+ * extrai de novo, a partir do texto corrigido.
+ */
+function editar(id: unknown, dados: unknown): Vaga {
+  const anterior = buscarLinha(id)
+  const vaga = lerEdicao(dados)
+  const mudouTexto =
+    anterior.title !== vaga.titulo ||
+    (anterior.role ?? undefined) !== vaga.cargo ||
+    (anterior.description ?? undefined) !== vaga.descricao
+
+  const db = banco()
+  db.exec('BEGIN')
+  try {
+    db.prepare(
+      `UPDATE jobs SET
+        title = ?, company = ?, role = ?, city = ?, state = ?, country = ?,
+        work_mode = ?, description = ?
+      WHERE id = ?`
+    ).run(
+      vaga.titulo,
+      vaga.empresa,
+      vaga.cargo ?? null,
+      vaga.cidade ?? null,
+      vaga.estado ?? null,
+      vaga.pais ?? null,
+      vaga.modalidade ? MODALIDADE[vaga.modalidade] : null,
+      vaga.descricao ?? null,
+      anterior.id
+    )
+    if (mudouTexto) db.prepare('DELETE FROM job_keywords WHERE job_id = ?').run(anterior.id)
+    db.exec('COMMIT')
+  } catch (erro) {
+    db.exec('ROLLBACK')
+    throw erro
+  }
+
+  return paraVaga(buscarLinha(anterior.id))
+}
+
+/**
+ * Exclui uma vaga. As adaptações, cartas e palavras-chave dela saem junto
+ * (ON DELETE CASCADE, ver banco.ts); os arquivos já gerados ficam na pasta de adaptados.
+ */
+function excluir(id: unknown): void {
+  const linha = buscarLinha(id)
+  banco().prepare('DELETE FROM jobs WHERE id = ?').run(linha.id)
+}
+
 function listarManuais(): VagaManual[] {
   const linhas = banco()
     .prepare("SELECT * FROM jobs WHERE source = 'manual' ORDER BY created_at DESC")
@@ -252,4 +321,6 @@ export function registrarIpcVagas(): void {
   ipcMain.handle('vagas:buscar-por-url', (_event, url: unknown) => buscarPorUrl(url))
   ipcMain.handle('vagas:criar', (_event, dados: unknown) => criar(dados))
   ipcMain.handle('vagas:listar-manuais', () => listarManuais())
+  ipcMain.handle('vagas:editar', (_event, id: unknown, dados: unknown) => editar(id, dados))
+  ipcMain.handle('vagas:excluir', (_event, id: unknown) => excluir(id))
 }

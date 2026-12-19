@@ -19,6 +19,8 @@ interface VagaPainelProps {
   acoes?: ReactNode
   /** Conteúdo logo abaixo dos botões (ex.: andamento da adaptação) */
   aviso?: ReactNode
+  /** Menu no fim da barra de botões (ex.: editar e excluir a vaga) */
+  menu?: ReactNode
 }
 
 /** Abre a página da vaga no navegador do sistema */
@@ -61,7 +63,8 @@ export function VagaPainel({
   pulando = false,
   vazio,
   acoes,
-  aviso
+  aviso,
+  menu
 }: VagaPainelProps) {
   return (
     <section className="flex min-w-0 flex-1 flex-col bg-card" aria-label="Detalhes da vaga">
@@ -118,6 +121,7 @@ export function VagaPainel({
                 <ExternalLink />
                 Ver em {vaga.site.nome}
               </Button>
+              {menu}
             </div>
 
             {aviso}

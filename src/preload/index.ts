@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type {
+  EdicaoVaga,
   NovaVaga,
   PaginaVagas,
   ResultadoCriarVaga,
@@ -105,7 +106,10 @@ const vagas = {
   buscarPorUrl: (url: string): Promise<VagaManual | Vaga | null> =>
     ipcRenderer.invoke('vagas:buscar-por-url', url),
   criar: (dados: NovaVaga): Promise<ResultadoCriarVaga> => ipcRenderer.invoke('vagas:criar', dados),
-  listarManuais: (): Promise<VagaManual[]> => ipcRenderer.invoke('vagas:listar-manuais')
+  listarManuais: (): Promise<VagaManual[]> => ipcRenderer.invoke('vagas:listar-manuais'),
+  editar: (id: string, dados: EdicaoVaga): Promise<Vaga> =>
+    ipcRenderer.invoke('vagas:editar', id, dados),
+  excluir: (id: string): Promise<void> => ipcRenderer.invoke('vagas:excluir', id)
 }
 
 // Skills da pessoa no banco SQLite, extraídas do currículo padrão pelo Claude Code ou

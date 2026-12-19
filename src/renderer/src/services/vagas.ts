@@ -2,9 +2,10 @@
 // Ficam no banco SQLite local, lido e gravado pelo processo principal (src/main/vagas.ts).
 // Cada vaga tem um status: nova, interesse (aparece em Selecionadas) ou pulada.
 
-import type { NovaVaga, PaginaVagas, Vaga, VagaManual } from '../../../shared/vagas'
+import type { EdicaoVaga, NovaVaga, PaginaVagas, Vaga, VagaManual } from '../../../shared/vagas'
 
 export type {
+  EdicaoVaga,
   Modalidade,
   NovaVaga,
   PaginaVagas,
@@ -68,4 +69,17 @@ export async function criarVaga(dados: NovaVaga): Promise<VagaManual> {
 
 export function listarVagasManuais(): Promise<VagaManual[]> {
   return window.api.vagas.listarManuais()
+}
+
+/** Edita os dados de uma vaga (o link não muda). Devolve a vaga atualizada. */
+export function editarVaga(vagaId: string, dados: EdicaoVaga): Promise<Vaga> {
+  return window.api.vagas.editar(vagaId, dados)
+}
+
+/**
+ * Exclui uma vaga, junto com os currículos adaptados, as cartas e as palavras-chave
+ * dela. Os arquivos já gerados continuam na pasta de adaptados.
+ */
+export function excluirVaga(vagaId: string): Promise<void> {
+  return window.api.vagas.excluir(vagaId)
 }

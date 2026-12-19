@@ -1,10 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { FileText, Loader2, Plus } from 'lucide-react'
+import { Ellipsis, FileText, Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
 import { DialogoAdaptar } from '@/components/adaptacoes/dialogo-adaptar'
 import { EstadoGeracao } from '@/components/adaptacoes/estado-geracao'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AvisoDesfazer } from '@/components/vagas/aviso-desfazer'
+import { DialogoEditarVaga } from '@/components/vagas/dialogo-editar-vaga'
+import { DialogoExcluirVaga } from '@/components/vagas/dialogo-excluir-vaga'
 import { VagaLinha } from '@/components/vagas/vaga-linha'
 import { abrirNoSite, VagaPainel } from '@/components/vagas/vaga-painel'
 import { chaveGeracao, useGeracoes } from '@/hooks/use-geracoes'
@@ -44,6 +52,8 @@ export default function Selecionadas({
   // Quantas versões de carta de apresentação cada vaga tem
   const [cartas, setCartas] = useState<Record<string, number>>({})
   const [dialogoAberto, setDialogoAberto] = useState(false)
+  const [edicaoAberta, setEdicaoAberta] = useState(false)
+  const [exclusaoAberta, setExclusaoAberta] = useState(false)
   const avisoTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const { selecionada, selecionar } = useSelecao(vagas)
   const geracoes = useGeracoes()
@@ -81,6 +91,12 @@ export default function Selecionadas({
     : undefined
   const gerando = geracao?.status === 'gerando'
   const versoesSelecionada = selecionada ? (versoes[selecionada.id] ?? 0) : 0
+  // Currículo ou carta em geração: a vaga não pode ser editada nem excluída até terminar
+  const ocupada =
+    selecionada !== null &&
+    (['curriculo', 'carta'] as const).some(
+      (tipo) => geracoes.get(chaveGeracao(selecionada.id, tipo))?.status === 'gerando'
+    )
 
   /** Com currículo adaptado, abre a revisão; sem, pede a adaptação */
   function adaptar() {
@@ -113,6 +129,15 @@ export default function Selecionadas({
     setUltimaRemovida(null)
     selecionar(vaga)
     await recarregar()
+  }
+
+  function aoEditar(vaga: Vaga) {
+    setVagas((atual) => atual?.map((item) => (item.id === vaga.id ? vaga : item)))
+  }
+
+  // A seleção fica na mesma posição: a próxima vaga ocupa o lugar da excluída (useSelecao)
+  function aoExcluir(vaga: Vaga) {
+    setVagas((atual) => atual?.filter((item) => item.id !== vaga.id))
   }
 
   const total = vagas?.length ?? 0
@@ -206,6 +231,32 @@ export default function Selecionadas({
                 : 'Adaptar currículo'}
           </Button>
         }
+        menu={
+          selecionada && (
+            // modal={false}: o menu abre um diálogo, que cuida do foco e do bloqueio da tela
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" aria-label="Mais ações da vaga">
+                  <Ellipsis />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem disabled={ocupada} onSelect={() => setEdicaoAberta(true)}>
+                  <Pencil />
+                  Editar vaga
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  variant="destructive"
+                  disabled={ocupada}
+                  onSelect={() => setExclusaoAberta(true)}
+                >
+                  <Trash2 />
+                  Excluir vaga
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )
+        }
         aviso={
           geracao && <EstadoGeracao geracao={geracao} onTentarDeNovo={() => setDialogoAberto(true)} />
         }
@@ -226,6 +277,26 @@ export default function Selecionadas({
           onOpenChange={setDialogoAberto}
           onIrParaPerfil={onIrParaPerfil}
         />
+      )}
+
+      {selecionada && (
+        <>
+          <DialogoEditarVaga
+            vaga={selecionada}
+            open={edicaoAberta}
+            onOpenChange={setEdicaoAberta}
+            adaptada={versoesSelecionada > 0}
+            onSalva={aoEditar}
+          />
+          <DialogoExcluirVaga
+            vaga={selecionada}
+            open={exclusaoAberta}
+            onOpenChange={setExclusaoAberta}
+            versoes={versoesSelecionada}
+            cartas={cartas[selecionada.id] ?? 0}
+            onExcluida={aoExcluir}
+          />
+        </>
       )}
     </div>
   )
