@@ -87,7 +87,7 @@ export function VagaPainel({
                 {[
                   vaga.modalidade && MODALIDADE_LABEL[vaga.modalidade],
                   formatarLocal(vaga),
-                  formatarDataRelativa(vaga.publicadaEm)
+                  formatarDataRelativa(vaga.criadaEm)
                 ]
                   .filter(Boolean)
                   .join('  ·  ')}
@@ -134,8 +134,8 @@ export function VagaPainel({
               <Info label="Local">
                 {[vaga.cidade, vaga.estado].filter(Boolean).join(', ') || vaga.pais}
               </Info>
-              <Info label={vaga.origem === 'manual' ? 'Salva em' : 'Publicada em'}>
-                {formatarData(vaga.publicadaEm)}
+              <Info label="Salva em">
+                {formatarData(vaga.criadaEm)}
               </Info>
             </dl>
 

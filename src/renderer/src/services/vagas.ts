@@ -1,4 +1,5 @@
-// Vagas: listagem, vagas puladas, interesses e vagas criadas pelo navegador integrado.
+// Vagas: listagem, vagas puladas e interesses. Toda vaga é criada pela pessoa com o navegador
+// integrado.
 // Ficam no banco SQLite local, lido e gravado pelo processo principal (src/main/vagas.ts).
 // Cada vaga tem um status: nova, interesse (aparece em Selecionadas) ou pulada.
 
@@ -23,8 +24,7 @@ export type {
 } from '../../../shared/vagas'
 
 /**
- * Lista todas as vagas, manuais e das integrações (sem as puladas), das mais recentes para as
- * mais antigas.
+ * Lista as vagas salvas (sem as puladas), das mais recentes para as mais antigas.
  * `periodo` limita pela data de cadastro.
  */
 export function listarVagas(
@@ -63,7 +63,7 @@ export function removerInteresse(vagaId: string): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
-// Vagas criadas manualmente pelo navegador integrado (sites sem API oficial).
+// Criação de vagas pelo navegador integrado.
 // Só título e empresa são obrigatórios; ao criar, a vaga já entra em Selecionadas.
 
 export class VagaDuplicadaError extends Error {
@@ -72,8 +72,8 @@ export class VagaDuplicadaError extends Error {
   }
 }
 
-/** Vaga já salva com este link (manual ou das integrações), ou null. */
-export function buscarVagaPorUrl(url: string): Promise<VagaManual | Vaga | null> {
+/** Vaga já salva com este link, ou null. */
+export function buscarVagaPorUrl(url: string): Promise<VagaManual | null> {
   return window.api.vagas.buscarPorUrl(url)
 }
 

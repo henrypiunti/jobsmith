@@ -63,8 +63,8 @@ export function VagaLinha({
         </p>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1.5 pt-0.5">
-        <time dateTime={vaga.publicadaEm} className="font-mono text-[11px] text-muted-foreground">
-          {formatarDataCurta(vaga.publicadaEm)}
+        <time dateTime={vaga.criadaEm} className="font-mono text-[11px] text-muted-foreground">
+          {formatarDataCurta(vaga.criadaEm)}
         </time>
         {interessado && (
           <Bookmark

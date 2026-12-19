@@ -1,5 +1,6 @@
-// Vagas gravadas no banco SQLite (tabela jobs, ver banco.ts).
-// Converte as linhas do banco (em inglês) para os tipos usados no app (em português).
+// Vagas gravadas no banco SQLite (tabela jobs, ver banco.ts), todas salvas pela pessoa com o
+// navegador integrado. Converte as linhas do banco (em inglês) para os tipos usados no app
+// (em português).
 
 import { randomUUID } from 'node:crypto'
 import { ipcMain } from 'electron'
@@ -16,9 +17,10 @@ import type {
 } from '../shared/vagas'
 import { banco } from './banco'
 
+// As colunas source e published_at continuam na tabela, mas não são lidas: toda vaga é gravada
+// com source = 'manual', e a data da vaga é created_at.
 interface LinhaJob {
   id: string
-  source: 'manual' | 'api'
   status: 'new' | 'interested' | 'skipped'
   title: string
   company: string
@@ -30,7 +32,6 @@ interface LinhaJob {
   work_mode: 'onsite' | 'hybrid' | 'remote' | null
   description: string | null
   site_name: string
-  published_at: string | null
   created_at: string
 }
 
@@ -72,7 +73,6 @@ function nomeDoSite(url: string): string {
 function paraVaga(linha: LinhaJob): Vaga {
   return {
     id: linha.id,
-    origem: linha.source,
     titulo: linha.title,
     cargo: linha.role ?? '',
     empresa: linha.company,
@@ -80,7 +80,7 @@ function paraVaga(linha: LinhaJob): Vaga {
     estado: linha.state ?? '',
     cidade: linha.city ?? '',
     modalidade: linha.work_mode ? MODALIDADE_APP[linha.work_mode] : null,
-    publicadaEm: linha.published_at ?? linha.created_at,
+    criadaEm: linha.created_at,
     descricao: linha.description ?? '',
     site: { nome: linha.site_name, url: linha.url }
   }
@@ -89,7 +89,6 @@ function paraVaga(linha: LinhaJob): Vaga {
 function paraVagaManual(linha: LinhaJob): VagaManual {
   return {
     id: linha.id,
-    origem: 'manual',
     titulo: linha.title,
     empresa: linha.company,
     url: linha.url,
@@ -167,10 +166,7 @@ function inicioDoPeriodo(periodo: unknown): string | null {
   return inicio.toISOString()
 }
 
-/**
- * Todas as vagas, manuais e das integrações (sem as puladas), das mais recentes para as mais
- * antigas.
- */
+/** Vagas salvas (sem as puladas), das mais recentes para as mais antigas. */
 function listar(page: unknown, pageSize: unknown, periodo: unknown): PaginaVagas {
   const pagina = Number.isInteger(page) && (page as number) > 0 ? (page as number) : 1
   const tamanho =
@@ -187,7 +183,7 @@ function listar(page: unknown, pageSize: unknown, periodo: unknown): PaginaVagas
   const linhas = banco()
     .prepare(
       `SELECT * FROM jobs WHERE ${onde}
-       ORDER BY COALESCE(published_at, created_at) DESC LIMIT ? OFFSET ?`
+       ORDER BY created_at DESC LIMIT ? OFFSET ?`
     )
     .all(...filtro, tamanho, (pagina - 1) * tamanho) as unknown as LinhaJob[]
 
@@ -230,15 +226,17 @@ function buscarLinhaPorUrl(url: string): LinhaJob | undefined {
     | undefined
 }
 
-/** Vaga já salva com este link (manual ou das integrações), ou null. */
-function buscarPorUrl(url: unknown): VagaManual | Vaga | null {
+/** Vaga já salva com este link, ou null. */
+function buscarPorUrl(url: unknown): VagaManual | null {
   if (typeof url !== 'string') return null
   const linha = buscarLinhaPorUrl(url)
-  if (!linha) return null
-  return linha.source === 'manual' ? paraVagaManual(linha) : paraVaga(linha)
+  return linha ? paraVagaManual(linha) : null
 }
 
-/** Cria uma vaga manual; ela já entra com status "interesse" (aparece em Selecionadas). */
+/**
+ * Cria uma vaga manual; ela já entra com status "interesse" (aparece em Selecionadas).
+ * source = 'manual' só porque a coluna ainda existe e é obrigatória.
+ */
 function criar(dados: unknown): ResultadoCriarVaga {
   const vaga = lerNovaVaga(dados)
   if (buscarLinhaPorUrl(vaga.url)) return { duplicada: true }
@@ -336,7 +334,7 @@ function excluir(id: unknown): void {
 
 function listarManuais(): VagaManual[] {
   const linhas = banco()
-    .prepare("SELECT * FROM jobs WHERE source = 'manual' ORDER BY created_at DESC")
+    .prepare('SELECT * FROM jobs ORDER BY created_at DESC')
     .all() as unknown as LinhaJob[]
   return linhas.map(paraVagaManual)
 }

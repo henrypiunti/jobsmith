@@ -26,9 +26,9 @@ const ETAPAS: Etapa[] = [
     atalho: { label: 'Perfil', page: 'perfil' }
   },
   {
-    titulo: 'Faça a triagem das vagas',
+    titulo: 'Salve as vagas',
     texto:
-      'Em Vagas, passe pela lista: marque interesse nas que valem a pena e pule o resto. Achou uma vaga em outro site? Salve pelo navegador integrado.',
+      'Em Vagas, use o botão + para abrir o navegador integrado, encontre uma vaga em qualquer site e salve com o texto da própria página. Ela já entra em Selecionadas.',
     atalho: { label: 'Vagas', page: 'vagas' }
   },
   {

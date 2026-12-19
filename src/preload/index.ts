@@ -107,7 +107,7 @@ const vagas = {
     ipcRenderer.invoke('vagas:ids-por-status', status),
   alterarStatus: (id: string, status: StatusVaga): Promise<void> =>
     ipcRenderer.invoke('vagas:alterar-status', id, status),
-  buscarPorUrl: (url: string): Promise<VagaManual | Vaga | null> =>
+  buscarPorUrl: (url: string): Promise<VagaManual | null> =>
     ipcRenderer.invoke('vagas:buscar-por-url', url),
   criar: (dados: NovaVaga): Promise<ResultadoCriarVaga> => ipcRenderer.invoke('vagas:criar', dados),
   listarManuais: (): Promise<VagaManual[]> => ipcRenderer.invoke('vagas:listar-manuais'),

@@ -10,7 +10,6 @@ export type PeriodoCadastro = 'todas' | 'hoje' | '7dias' | '30dias'
 
 export interface Vaga {
   id: string
-  origem: 'manual' | 'api' // manual = criada pelo navegador integrado
   titulo: string // nome do anúncio, ex.: "Desenvolvedor Front-end React Sênior"
   cargo: string // função geral, ex.: "Desenvolvedor" (vazio se não informado)
   empresa: string
@@ -18,7 +17,7 @@ export interface Vaga {
   estado: string
   cidade: string
   modalidade: Modalidade | null // null = não informada
-  publicadaEm: string // ISO 8601 (nas vagas manuais, a data em que foi salva)
+  criadaEm: string // ISO 8601: data em que a vaga foi salva
   descricao: string
   site: { nome: string; url: string } // onde a vaga foi encontrada
 }
@@ -48,7 +47,6 @@ export type EdicaoVaga = Omit<NovaVaga, 'url'>
 
 export interface VagaManual extends NovaVaga {
   id: string
-  origem: 'manual'
   site: { nome: string; url: string }
   criadaEm: string // ISO 8601
 }
