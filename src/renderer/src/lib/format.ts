@@ -1,9 +1,16 @@
-import type { Modalidade, Vaga } from '@/services/vagas'
+import type { Modalidade, PeriodoCadastro, Vaga } from '@/services/vagas'
 
 export const MODALIDADE_LABEL: Record<Modalidade, string> = {
   presencial: 'Presencial',
   hibrida: 'Híbrida',
   remota: 'Remota'
+}
+
+export const PERIODO_CADASTRO_LABEL: Record<PeriodoCadastro, string> = {
+  todas: 'Qualquer data',
+  hoje: 'Hoje',
+  '7dias': 'Últimos 7 dias',
+  '30dias': 'Últimos 30 dias'
 }
 
 /** Ex.: "São Paulo, SP · Brasil". Ignora as partes vazias; vazio se não houver nenhuma. */

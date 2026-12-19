@@ -2,21 +2,36 @@
 // Ficam no banco SQLite local, lido e gravado pelo processo principal (src/main/vagas.ts).
 // Cada vaga tem um status: nova, interesse (aparece em Selecionadas) ou pulada.
 
-import type { EdicaoVaga, NovaVaga, PaginaVagas, Vaga, VagaManual } from '../../../shared/vagas'
+import type {
+  EdicaoVaga,
+  NovaVaga,
+  PaginaVagas,
+  PeriodoCadastro,
+  Vaga,
+  VagaManual
+} from '../../../shared/vagas'
 
 export type {
   EdicaoVaga,
   Modalidade,
   NovaVaga,
   PaginaVagas,
+  PeriodoCadastro,
   StatusVaga,
   Vaga,
   VagaManual
 } from '../../../shared/vagas'
 
-/** Lista as vagas das integrações (sem as puladas), das mais recentes para as mais antigas. */
-export function listarVagas(page = 1, pageSize = 10): Promise<PaginaVagas> {
-  return window.api.vagas.listar(page, pageSize)
+/**
+ * Lista as vagas das integrações (sem as puladas), das mais recentes para as mais antigas.
+ * `periodo` limita pela data de cadastro.
+ */
+export function listarVagas(
+  page = 1,
+  pageSize = 10,
+  periodo: PeriodoCadastro = 'todas'
+): Promise<PaginaVagas> {
+  return window.api.vagas.listar(page, pageSize, periodo)
 }
 
 /** Esconde a vaga da listagem (lida e descartada). */

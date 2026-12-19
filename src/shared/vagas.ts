@@ -5,6 +5,9 @@ export type Modalidade = 'presencial' | 'hibrida' | 'remota'
 /** nova: ainda não avaliada · interesse: aparece em Selecionadas · pulada: sai da listagem */
 export type StatusVaga = 'nova' | 'interesse' | 'pulada'
 
+/** Filtro da listagem pela data de cadastro: hoje, últimos 7 ou 30 dias (contando hoje) */
+export type PeriodoCadastro = 'todas' | 'hoje' | '7dias' | '30dias'
+
 export interface Vaga {
   id: string
   origem: 'manual' | 'api' // manual = criada pelo navegador integrado

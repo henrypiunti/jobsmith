@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { AvisoDesfazer } from '@/components/vagas/aviso-desfazer'
 import { VagaLinha } from '@/components/vagas/vaga-linha'
 import { abrirNoSite, VagaPainel } from '@/components/vagas/vaga-painel'
 import { useSelecao } from '@/hooks/use-selecao'
+import { PERIODO_CADASTRO_LABEL } from '@/lib/format'
 import {
   desfazerPularVaga,
   listarInteresses,
@@ -14,6 +17,7 @@ import {
   registrarInteresse,
   removerInteresse,
   type PaginaVagas,
+  type PeriodoCadastro,
   type Vaga
 } from '@/services/vagas'
 
@@ -27,6 +31,8 @@ interface VagasProps {
 
 export default function Vagas({ onAbrirNavegador }: VagasProps) {
   const [page, setPage] = useState(1)
+  const [periodo, setPeriodo] = useState<PeriodoCadastro>('todas')
+  const periodoCarregado = useRef<PeriodoCadastro>(periodo) // período da lista em `dados`
   const [dados, setDados] = useState<PaginaVagas | null>(null)
   const [carregando, setCarregando] = useState(true)
   const [interesses, setInteresses] = useState<Set<string>>(new Set())
@@ -46,22 +52,24 @@ export default function Vagas({ onAbrirNavegador }: VagasProps) {
 
   useEffect(() => {
     let ativo = true
-    // Só mostra o carregamento ao trocar de página; recargas (pular/desfazer) são silenciosas
-    if (!dados || dados.page !== page) setCarregando(true)
-    listarVagas(page, PAGE_SIZE).then((resultado) => {
+    // Só mostra o carregamento ao trocar de página ou de período; recargas (pular/desfazer)
+    // são silenciosas
+    if (!dados || dados.page !== page || periodoCarregado.current !== periodo) setCarregando(true)
+    listarVagas(page, PAGE_SIZE, periodo).then((resultado) => {
       if (!ativo) return
       // Se a página ficou vazia (ex.: pulou a última vaga dela), volta uma página
       if (resultado.items.length === 0 && page > 1) {
         setPage(page - 1)
         return
       }
+      periodoCarregado.current = periodo
       setDados(resultado)
       setCarregando(false)
     })
     return () => {
       ativo = false
     }
-  }, [page, versao])
+  }, [page, periodo, versao])
 
   useEffect(() => () => clearTimeout(avisoTimer.current), [])
 
@@ -74,6 +82,13 @@ export default function Vagas({ onAbrirNavegador }: VagasProps) {
     if (destino < 1 || destino > totalPaginas || destino === page) return
     selecionarPosicaoNaProxima(posicao === 'primeira' ? 0 : Number.MAX_SAFE_INTEGER)
     setPage(destino)
+  }
+
+  function trocarPeriodo(novo: PeriodoCadastro) {
+    if (novo === periodo) return
+    selecionarPosicaoNaProxima(0)
+    setPage(1)
+    setPeriodo(novo)
   }
 
   async function alternarInteresse() {
@@ -138,10 +153,36 @@ export default function Vagas({ onAbrirNavegador }: VagasProps) {
               </>
             )}
           </p>
-          <Button variant="ghost" size="sm" onClick={onAbrirNavegador}>
-            <Plus />
-            Adicionar vaga
-          </Button>
+          <div className="flex items-center gap-1">
+            <Select
+              value={periodo}
+              onValueChange={(valor) => trocarPeriodo(valor as PeriodoCadastro)}
+            >
+              <SelectTrigger size="sm" aria-label="Filtrar por data de cadastro">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {(Object.keys(PERIODO_CADASTRO_LABEL) as PeriodoCadastro[]).map((opcao) => (
+                  <SelectItem key={opcao} value={opcao}>
+                    {PERIODO_CADASTRO_LABEL[opcao]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Adicionar vaga"
+                  onClick={onAbrirNavegador}
+                >
+                  <Plus />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Adicionar vaga</TooltipContent>
+            </Tooltip>
+          </div>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto">
@@ -167,12 +208,19 @@ export default function Vagas({ onAbrirNavegador }: VagasProps) {
                 </li>
               ))}
             </ul>
+          ) : periodo !== 'todas' ? (
+            <div className="space-y-3 px-4 py-8 text-sm">
+              <p className="font-medium">Nenhuma vaga cadastrada neste período</p>
+              <Button variant="outline" size="sm" onClick={() => trocarPeriodo('todas')}>
+                Mostrar todas
+              </Button>
+            </div>
           ) : (
             <div className="space-y-1 px-4 py-8 text-sm">
               <p className="font-medium">Nenhuma vaga nova</p>
               <p className="text-muted-foreground">
                 Quando as integrações trouxerem vagas, elas aparecem aqui. Achou uma em outro
-                site? Use “Adicionar vaga”.
+                site? Use o botão + acima.
               </p>
             </div>
           )}
@@ -224,6 +272,8 @@ export default function Vagas({ onAbrirNavegador }: VagasProps) {
         pulando={pulando}
         onPular={pular}
         vazio={
+          // Com filtro ativo, o vazio fica só na lista (com "Mostrar todas")
+          periodo === 'todas' &&
           !carregando &&
           total === 0 && (
             <div className="max-w-sm space-y-3 text-sm">
