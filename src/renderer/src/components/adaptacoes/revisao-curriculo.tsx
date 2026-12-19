@@ -68,7 +68,12 @@ export function RevisaoCurriculo({
   const [exportacao, setExportacao] = useState<Exportacao>(null)
   const geracao = useGeracoes().get(chaveGeracao(vaga.id, 'curriculo'))
   const editavel = useTextoEditavel(salvarAdaptacao)
-  const cobertura = useCobertura(vaga.id, aberta ? editavel.texto : null, aberta?.original ?? '')
+  const cobertura = useCobertura(
+    vaga.id,
+    aberta ? editavel.texto : null,
+    aberta?.original ?? '',
+    'curriculo'
+  )
 
   // Versões da vaga; abre a pedida ou a mais recente. Uma geração nova desta vaga entra aberta.
   useEffect(() => {
@@ -279,8 +284,8 @@ export function RevisaoCurriculo({
                   ) : aba === 'palavras' ? (
                     <PalavrasChave
                       cobertura={cobertura}
-                      tituloNaFonte="No original, fora desta versão"
-                      explicacaoNaFonte="Estão no seu currículo original e podem entrar no texto ao lado."
+                      tituloNaFonte="Você tem, fora desta versão"
+                      explicacaoNaFonte="Estão no seu currículo original ou nas skills do perfil e podem entrar no texto ao lado."
                     />
                   ) : aba === 'mudancas' ? (
                     <Lista

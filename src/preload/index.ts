@@ -159,8 +159,14 @@ const adaptacoes = {
   // Palavras-chave da vaga e a cobertura delas num texto (fonte: de onde o texto saiu)
   palavras: (vagaId: string): Promise<PalavraChave[]> =>
     ipcRenderer.invoke('adaptacoes:palavras', vagaId),
-  cobertura: (vagaId: string, texto: string, fonte: string): Promise<Cobertura | null> =>
-    ipcRenderer.invoke('adaptacoes:cobertura', vagaId, texto, fonte),
+  // (no currículo, as skills adicionadas à mão no perfil também contam como fonte)
+  cobertura: (
+    vagaId: string,
+    texto: string,
+    fonte: string,
+    tipo: TipoGeracao
+  ): Promise<Cobertura | null> =>
+    ipcRenderer.invoke('adaptacoes:cobertura', vagaId, texto, fonte, tipo),
   // Copia o texto sem as marcações do Markdown
   copiar: (texto: string): Promise<void> => ipcRenderer.invoke('adaptacoes:copiar', texto),
   exportarPdf: (id: number): Promise<ResultadoExportar> =>

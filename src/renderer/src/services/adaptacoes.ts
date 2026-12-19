@@ -101,14 +101,16 @@ export function palavrasDaVaga(vagaId: string): Promise<PalavraChave[]> {
 
 /**
  * Cobertura das palavras-chave da vaga em `texto`, calculada pelo app. `fonte` é o texto de
- * onde ele saiu. null se a vaga ainda não tem palavras-chave.
+ * onde ele saiu; no currículo (`tipo`), as skills adicionadas à mão no perfil também contam
+ * como fonte. null se a vaga ainda não tem palavras-chave.
  */
 export function calcularCobertura(
   vagaId: string,
   texto: string,
-  fonte: string
+  fonte: string,
+  tipo: TipoGeracao
 ): Promise<Cobertura | null> {
-  return window.api.adaptacoes.cobertura(vagaId, texto, fonte)
+  return window.api.adaptacoes.cobertura(vagaId, texto, fonte, tipo)
 }
 
 /** Copia o texto sem as marcações do Markdown, pronto para colar num formulário */

@@ -66,7 +66,12 @@ export function RevisaoCarta({
   const [copiado, setCopiado] = useState(false)
   const geracao = useGeracoes().get(chaveGeracao(vaga.id, 'carta'))
   const editavel = useTextoEditavel(salvarCarta)
-  const cobertura = useCobertura(vaga.id, aberta ? editavel.texto : null, aberta?.textoCurriculo ?? '')
+  const cobertura = useCobertura(
+    vaga.id,
+    aberta ? editavel.texto : null,
+    aberta?.textoCurriculo ?? '',
+    'carta'
+  )
 
   // Cartas e versões do currículo da vaga; abre a carta pedida ou a mais recente. Uma carta
   // nova desta vaga entra aberta.

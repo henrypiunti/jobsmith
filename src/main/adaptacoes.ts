@@ -645,16 +645,26 @@ function descartarErro(vagaId: unknown, tipo: unknown): void {
 // ---------------------------------------------------------------------------------------
 // Palavras-chave
 
-/** Cobertura das palavras-chave da vaga em `texto` (null se a vaga ainda não tem) */
-function cobertura(vagaId: unknown, texto: unknown, fonte: unknown): Cobertura | null {
+/**
+ * Cobertura das palavras-chave da vaga em `texto` (null se a vaga ainda não tem). No
+ * currículo, as skills adicionadas à mão no perfil também contam como fonte: uma palavra-chave
+ * que a pessoa declarou ter não é lacuna. Na carta, a fonte é só o currículo adaptado.
+ */
+function cobertura(
+  vagaId: unknown,
+  texto: unknown,
+  fonte: unknown,
+  tipo: unknown
+): Cobertura | null {
   if (typeof vagaId !== 'string') return null
   const palavras = listarPalavras(vagaId)
   if (palavras.length === 0) return null
-  return calcularCobertura(
-    palavras,
-    typeof texto === 'string' ? texto : '',
-    typeof fonte === 'string' ? fonte : ''
-  )
+  let textoFonte = typeof fonte === 'string' ? fonte : ''
+  if (tipo === 'curriculo') {
+    const skills = listarManuais().map((skill) => skill.nome)
+    if (skills.length > 0) textoFonte += `\n\n${skills.join('\n')}`
+  }
+  return calcularCobertura(palavras, typeof texto === 'string' ? texto : '', textoFonte)
 }
 
 // ---------------------------------------------------------------------------------------
@@ -776,8 +786,10 @@ export function registrarIpcAdaptacoes(): void {
   ipcMain.handle('adaptacoes:palavras', (_event, vagaId: unknown) =>
     typeof vagaId === 'string' ? listarPalavras(vagaId) : []
   )
-  ipcMain.handle('adaptacoes:cobertura', (_event, vagaId: unknown, texto: unknown, fonte: unknown) =>
-    cobertura(vagaId, texto, fonte)
+  ipcMain.handle(
+    'adaptacoes:cobertura',
+    (_event, vagaId: unknown, texto: unknown, fonte: unknown, tipo: unknown) =>
+      cobertura(vagaId, texto, fonte, tipo)
   )
   ipcMain.handle('adaptacoes:copiar', (_event, texto: unknown) => copiar(texto))
   ipcMain.handle('adaptacoes:exportar-pdf', (event, id: unknown) =>
