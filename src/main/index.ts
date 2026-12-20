@@ -17,22 +17,8 @@ import { registrarIpcVagas } from './vagas'
 // fundo dos diálogos. No macOS fica a barra do sistema.
 const BARRA_PROPRIA = process.platform !== 'darwin'
 
-function createWindow(): void {
-  const win = new BrowserWindow({
-    width: 1200,
-    height: 800,
-    icon,
-    ...(BARRA_PROPRIA && { titleBarStyle: 'hidden' as const }),
-    webPreferences: {
-      preload: join(__dirname, '../preload/index.js'),
-      contextIsolation: true,
-      sandbox: false
-    }
-  })
-
-  criarNavegador(win)
-
-  // Botões da janela desenhados pela tela (ver BARRA_PROPRIA)
+/** Botões de minimizar, maximizar e fechar desenhados pela tela (ver BARRA_PROPRIA) */
+function registrarControlesDaJanela(win: BrowserWindow): void {
   for (const canal of ['janela:minimizar', 'janela:alternar-maximizar', 'janela:fechar', 'janela:maximizada']) {
     ipcMain.removeHandler(canal)
   }
@@ -48,34 +34,63 @@ function createWindow(): void {
   }
   win.on('maximize', avisarMaximizada)
   win.on('unmaximize', avisarMaximizada)
+}
 
-  // Sem menu, o atalho padrão do DevTools some. Rodando pelo código-fonte (`npm run dev` ou
-  // `npm start`), F12 / Ctrl+Shift+I abrem o DevTools. No app empacotado, não.
-  if (!app.isPackaged) {
-    win.webContents.on('before-input-event', (event, input) => {
-      const devtools =
-        input.type === 'keyDown' &&
-        (input.key === 'F12' || (input.control && input.shift && input.key.toLowerCase() === 'i'))
-      if (devtools) {
-        win.webContents.toggleDevTools()
-        event.preventDefault()
-      }
-    })
-  }
+/**
+ * Sem menu, o atalho padrão do DevTools some. Rodando pelo código-fonte (`npm run dev` ou
+ * `npm start`), F12 / Ctrl+Shift+I abrem o DevTools. No app empacotado, não.
+ */
+function permitirDevtoolsEmDesenvolvimento(win: BrowserWindow): void {
+  if (app.isPackaged) return
+  win.webContents.on('before-input-event', (event, input) => {
+    const devtools =
+      input.type === 'keyDown' &&
+      (input.key === 'F12' || (input.control && input.shift && input.key.toLowerCase() === 'i'))
+    if (devtools) {
+      win.webContents.toggleDevTools()
+      event.preventDefault()
+    }
+  })
+}
 
-  // Links externos (target="_blank") abrem no navegador padrão, não em nova janela do app
+/** Links externos (target="_blank") abrem no navegador padrão, não em nova janela do app */
+function abrirLinksNoNavegadorDoSistema(win: BrowserWindow): void {
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('https://') || url.startsWith('http://')) shell.openExternal(url)
     return { action: 'deny' }
   })
+}
 
-  // Com `npm run dev`, carrega o servidor do Vite (hot reload). Compilado (`npm start`, e no
-  // futuro o app empacotado), carrega o HTML gerado em `out/`.
+/**
+ * Com `npm run dev`, carrega o servidor do Vite (hot reload). Compilado (`npm start`, e no
+ * futuro o app empacotado), carrega o HTML gerado em `out/`.
+ */
+function carregarTela(win: BrowserWindow): void {
   if (process.env['ELECTRON_RENDERER_URL']) {
     win.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {
     win.loadFile(join(__dirname, '../renderer/index.html'))
   }
+}
+
+function createWindow(): void {
+  const win = new BrowserWindow({
+    width: 1200,
+    height: 800,
+    icon,
+    ...(BARRA_PROPRIA && { titleBarStyle: 'hidden' as const }),
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      sandbox: false
+    }
+  })
+
+  criarNavegador(win)
+  registrarControlesDaJanela(win)
+  permitirDevtoolsEmDesenvolvimento(win)
+  abrirLinksNoNavegadorDoSistema(win)
+  carregarTela(win)
 }
 
 // Remove o menu "File, Edit, View...". No macOS o menu fica na barra do sistema e é

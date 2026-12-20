@@ -55,16 +55,19 @@ export default function Vagas({ onAbrirNavegador }: VagasProps) {
 
   useEffect(() => {
     let ativo = true
-    // Só mostra o carregamento ao trocar de página ou de período; recargas (pular/desfazer)
-    // são silenciosas
-    if (!dados || dados.page !== page || periodoCarregado.current !== periodo) setCarregando(true)
+    // Só mostra o carregamento ao trocar de lista; recargas (pular, desfazer) são silenciosas
+    const mudouDeLista = !dados || dados.page !== page || periodoCarregado.current !== periodo
+    if (mudouDeLista) setCarregando(true)
+
+    /** A página ficou vazia (ex.: pulou a última vaga dela): volta uma página */
+    const voltarPaginaSeFicouVazia = (resultado: PaginaVagas): boolean => {
+      if (resultado.items.length > 0 || page === 1) return false
+      setPage(page - 1)
+      return true
+    }
+
     listarVagas(page, PAGE_SIZE, periodo).then((resultado) => {
-      if (!ativo) return
-      // Se a página ficou vazia (ex.: pulou a última vaga dela), volta uma página
-      if (resultado.items.length === 0 && page > 1) {
-        setPage(page - 1)
-        return
-      }
+      if (!ativo || voltarPaginaSeFicouVazia(resultado)) return
       periodoCarregado.current = periodo
       setDados(resultado)
       setCarregando(false)

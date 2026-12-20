@@ -38,19 +38,18 @@ interface Revisao {
   versaoId: number | null
 }
 
-export default function App() {
-  const [page, setPage] = useState<Page>('vagas')
-  // Tela de onde o navegador integrado foi aberto, para voltar a ela ao fechar
-  const [origemNavegador, setOrigemNavegador] = useState<Page>('vagas')
-  const [guiaAberto, setGuiaAberto] = useState(false)
-  const [revisao, setRevisao] = useState<Revisao | null>(null)
-  // Vaga que Selecionadas mostra ao abrir (ex.: ao voltar da revisão)
-  const [vagaFoco, setVagaFoco] = useState<string | null>(null)
+/**
+ * Avisa quando um currículo ou uma carta termina ou falha, menos na revisão da própria vaga.
+ * `vagaRevisao` é a vaga da revisão aberta, se houver.
+ */
+function useAvisoDeGeracao(
+  page: Page,
+  vagaRevisao: string | undefined
+): { aviso: Aviso | null; fecharAviso: () => void } {
   const [aviso, setAviso] = useState<Aviso | null>(null)
 
-  // Avisa quando um currículo ou uma carta termina ou falha, menos na revisão da própria vaga
-  const telaAtual = useRef({ page, vagaRevisao: revisao?.vaga.id })
-  telaAtual.current = { page, vagaRevisao: revisao?.vaga.id }
+  const telaAtual = useRef({ page, vagaRevisao })
+  telaAtual.current = { page, vagaRevisao }
   useEffect(() => {
     const naRevisao = (vagaId: string) =>
       telaAtual.current.page === 'adaptacao' && telaAtual.current.vagaRevisao === vagaId
@@ -89,6 +88,20 @@ export default function App() {
 
   const fecharAviso = useCallback(() => setAviso(null), [])
 
+  return { aviso, fecharAviso }
+}
+
+export default function App() {
+  const [page, setPage] = useState<Page>('vagas')
+  // Tela de onde o navegador integrado foi aberto, para voltar a ela ao fechar
+  const [origemNavegador, setOrigemNavegador] = useState<Page>('vagas')
+  const [guiaAberto, setGuiaAberto] = useState(false)
+  const [revisao, setRevisao] = useState<Revisao | null>(null)
+  // Vaga que Selecionadas mostra ao abrir (ex.: ao voltar da revisão)
+  const [vagaFoco, setVagaFoco] = useState<string | null>(null)
+
+  const { aviso, fecharAviso } = useAvisoDeGeracao(page, revisao?.vaga.id)
+
   function abrirRevisao(
     vaga: Vaga,
     documento: TipoGeracao = 'curriculo',
@@ -107,7 +120,7 @@ export default function App() {
     if (!aviso) return
     if (aviso.tipo === 'pronto') abrirRevisao(aviso.vaga, aviso.documento, aviso.id)
     else irParaSelecionadas(aviso.vagaId)
-    setAviso(null)
+    fecharAviso()
   }
 
   // Na primeira vez que o app abre, mostra o guia de boas-vindas

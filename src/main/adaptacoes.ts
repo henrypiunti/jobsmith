@@ -219,6 +219,83 @@ async function lerBase(nome: unknown): Promise<{ nome: string; texto: string | n
   return { nome: base.nome, texto }
 }
 
+/** O que a versão guarda da resposta do Claude Code */
+interface RespostaLida {
+  curriculo: string
+  original: string
+  idioma: string
+  mudancas: Mudanca[]
+  cortes: string[]
+  lacunas: string[]
+}
+
+/** Confere a resposta do Claude Code; sem o currículo adaptado, a geração falha */
+function lerResposta(resposta: RespostaClaude, textoBase: string | null): RespostaLida {
+  const curriculo =
+    typeof resposta.curriculo === 'string' ? normalizarDatas(resposta.curriculo.trim()) : ''
+  if (!curriculo) throw new ErroClaude('O Claude Code não devolveu o currículo adaptado.')
+  const original =
+    textoBase ?? (typeof resposta.original === 'string' ? resposta.original.trim() : '')
+  const idioma =
+    typeof resposta.idioma === 'string' && resposta.idioma.trim() ? resposta.idioma.trim() : 'pt-BR'
+  const lista = <T>(valor: unknown, valido: (item: unknown) => item is T): T[] =>
+    Array.isArray(valor) ? valor.filter(valido) : []
+  return {
+    curriculo,
+    original,
+    idioma,
+    mudancas: lista(resposta.mudancas, ehMudanca),
+    cortes: lista(resposta.cortes, ehTexto),
+    lacunas: lista(resposta.lacunas, ehTexto)
+  }
+}
+
+/** Grava o currículo adaptado como a próxima versão, na pasta da vaga */
+async function gravarVersao(
+  vaga: Vaga,
+  curriculo: string
+): Promise<{ versao: number; arquivo: string }> {
+  const pasta = pastaDaVaga(vaga)
+  await mkdir(pasta, { recursive: true })
+  const { ultima } = banco()
+    .prepare('SELECT COALESCE(MAX(version), 0) AS ultima FROM resume_adaptations WHERE job_id = ?')
+    .get(vaga.id) as { ultima: number }
+  const { versao, arquivo } = proximoArquivoVersao(pasta, 'v', ultima)
+  await writeFile(arquivo, curriculo + '\n')
+  return { versao, arquivo }
+}
+
+/** Registra no banco a versão gravada */
+function inserirAdaptacao(
+  vagaId: string,
+  gravada: { versao: number; arquivo: string },
+  curriculoBase: string,
+  instrucao: string | undefined,
+  resposta: RespostaLida
+): Adaptacao {
+  const { lastInsertRowid } = banco()
+    .prepare(
+      `INSERT INTO resume_adaptations (
+        job_id, version, base_resume, base_text, instruction, language, file_path,
+        changes, cuts, gaps, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .run(
+      vagaId,
+      gravada.versao,
+      curriculoBase,
+      resposta.original,
+      instrucao ?? null,
+      resposta.idioma,
+      gravada.arquivo,
+      JSON.stringify(resposta.mudancas),
+      JSON.stringify(resposta.cortes),
+      JSON.stringify(resposta.lacunas),
+      new Date().toISOString()
+    )
+  return paraAdaptacao(linhaPorId(Number(lastInsertRowid)))
+}
+
 async function executarGeracao(
   vaga: Vaga,
   curriculoBase: string,
@@ -238,19 +315,7 @@ async function executarGeracao(
     tempoLimite: TEMPO_LIMITE,
     sinal
   })) as RespostaClaude
-
-  const curriculo =
-    typeof resposta.curriculo === 'string' ? normalizarDatas(resposta.curriculo.trim()) : ''
-  if (!curriculo) throw new ErroClaude('O Claude Code não devolveu o currículo adaptado.')
-  const original =
-    base.texto ?? (typeof resposta.original === 'string' ? resposta.original.trim() : '')
-  const idioma =
-    typeof resposta.idioma === 'string' && resposta.idioma.trim() ? resposta.idioma.trim() : 'pt-BR'
-  const lista = <T>(valor: unknown, valido: (item: unknown) => item is T): T[] =>
-    Array.isArray(valor) ? valor.filter(valido) : []
-  const mudancas = lista(resposta.mudancas, ehMudanca)
-  const cortes = lista(resposta.cortes, ehTexto)
-  const lacunas = lista(resposta.lacunas, ehTexto)
+  const lida = lerResposta(resposta, base.texto)
 
   // Cancelada enquanto o Claude Code terminava: não grava nada
   if (sinal.aborted) throw new ErroCancelado()
@@ -258,35 +323,8 @@ async function executarGeracao(
   // Primeira geração da vaga: guarda as palavras-chave para as próximas e para a carta
   if (palavras.length === 0) salvarPalavras(vaga.id, lerPalavras(resposta.palavrasChave))
 
-  const pasta = pastaDaVaga(vaga)
-  await mkdir(pasta, { recursive: true })
-  const { ultima } = banco()
-    .prepare('SELECT COALESCE(MAX(version), 0) AS ultima FROM resume_adaptations WHERE job_id = ?')
-    .get(vaga.id) as { ultima: number }
-  const { versao, arquivo } = proximoArquivoVersao(pasta, 'v', ultima)
-  await writeFile(arquivo, curriculo + '\n')
-
-  const { lastInsertRowid } = banco()
-    .prepare(
-      `INSERT INTO resume_adaptations (
-        job_id, version, base_resume, base_text, instruction, language, file_path,
-        changes, cuts, gaps, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    )
-    .run(
-      vaga.id,
-      versao,
-      base.nome,
-      original,
-      instrucao ?? null,
-      idioma,
-      arquivo,
-      JSON.stringify(mudancas),
-      JSON.stringify(cortes),
-      JSON.stringify(lacunas),
-      new Date().toISOString()
-    )
-  return paraAdaptacao(linhaPorId(Number(lastInsertRowid)))
+  const gravada = await gravarVersao(vaga, lida.curriculo)
+  return inserirAdaptacao(vaga.id, gravada, base.nome, instrucao, lida)
 }
 
 function gerar(pedido: unknown): ResultadoGerar {

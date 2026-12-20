@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -65,15 +65,8 @@ const ESTADO_INICIAL: EstadoNavegador = {
   carregando: false
 }
 
-export default function Navegador({ onFechar, onVerSelecionadas }: NavegadorProps) {
-  const navegador = window.api.navegador
-  const [estado, setEstado] = useState<EstadoNavegador>(ESTADO_INICIAL)
-  const [endereco, setEndereco] = useState('')
-  const [sites, setSites] = useState<SiteSugerido[]>([])
-  const [painelAberto, setPainelAberto] = useState(true)
-  // Foto da página exibida enquanto um menu está aberto por cima dela
-  const [foto, setFoto] = useState<string | null>(null)
-  const areaRef = useRef<HTMLDivElement>(null)
+/** Recolhe a sidebar para dar espaço ao site; restaura ao sair (só na entrada e na saída) */
+function useSidebarRecolhida(): void {
   const { open, setOpen } = useSidebar()
   const sidebarAberta = useRef(open)
   // O setOpen do shadcn muda a cada abre/fecha; usá-lo como dependência de efeito
@@ -83,28 +76,24 @@ export default function Navegador({ onFechar, onVerSelecionadas }: NavegadorProp
     setOpenRef.current = setOpen
   })
 
-  const temPagina = estado.url !== '' && estado.url !== 'about:blank'
-
-  // Recolhe a sidebar para dar espaço ao site; restaura ao sair (só na entrada e na saída)
   useEffect(() => {
     const estavaAberta = sidebarAberta.current
     setOpenRef.current(false)
     return () => setOpenRef.current(estavaAberta)
   }, [])
+}
 
-  // Estado da página (retoma de onde parou se o navegador já foi usado)
-  useEffect(() => {
-    navegador.estado().then((atual) => atual && setEstado(atual))
-    listarSitesSugeridos().then(setSites)
-    return navegador.aoMudarEstado(setEstado)
-  }, [navegador])
+/**
+ * Posiciona a página real (nativa) sobre a área reservada e acompanha mudanças de tamanho.
+ * Devolve a foto da página exibida enquanto um menu está aberto por cima dela.
+ */
+function usePaginaNativa(
+  areaRef: RefObject<HTMLDivElement | null>,
+  temPagina: boolean
+): string | null {
+  const navegador = window.api.navegador
+  const [foto, setFoto] = useState<string | null>(null)
 
-  // A barra de endereço acompanha a página atual
-  useEffect(() => {
-    if (temPagina) setEndereco(estado.url)
-  }, [estado.url, temPagina])
-
-  // Posiciona a página real sobre a área reservada e acompanha mudanças de tamanho
   useEffect(() => {
     const area = areaRef.current
     if (!temPagina || !area) return
@@ -168,6 +157,34 @@ export default function Navegador({ onFechar, onVerSelecionadas }: NavegadorProp
       navegador.ocultar()
     }
   }, [temPagina, navegador])
+
+  return foto
+}
+
+export default function Navegador({ onFechar, onVerSelecionadas }: NavegadorProps) {
+  const navegador = window.api.navegador
+  const [estado, setEstado] = useState<EstadoNavegador>(ESTADO_INICIAL)
+  const [endereco, setEndereco] = useState('')
+  const [sites, setSites] = useState<SiteSugerido[]>([])
+  const [painelAberto, setPainelAberto] = useState(true)
+  const areaRef = useRef<HTMLDivElement>(null)
+  useSidebarRecolhida()
+
+  const temPagina = estado.url !== '' && estado.url !== 'about:blank'
+
+  // Estado da página (retoma de onde parou se o navegador já foi usado)
+  useEffect(() => {
+    navegador.estado().then((atual) => atual && setEstado(atual))
+    listarSitesSugeridos().then(setSites)
+    return navegador.aoMudarEstado(setEstado)
+  }, [navegador])
+
+  // A barra de endereço acompanha a página atual
+  useEffect(() => {
+    if (temPagina) setEndereco(estado.url)
+  }, [estado.url, temPagina])
+
+  const foto = usePaginaNativa(areaRef, temPagina)
 
   function navegar(event: FormEvent) {
     event.preventDefault()
