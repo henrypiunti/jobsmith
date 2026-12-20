@@ -5,7 +5,14 @@
 // pessoa seleciona um texto; o texto é repassado à tela para preencher o painel Nova vaga.
 
 import { join } from 'node:path'
-import { BrowserWindow, ipcMain, shell, WebContentsView, type Rectangle } from 'electron'
+import {
+  BrowserWindow,
+  ipcMain,
+  shell,
+  WebContentsView,
+  type NativeImage,
+  type Rectangle
+} from 'electron'
 import type { EstadoNavegador } from '../preload'
 
 // Sessão própria e persistente: logins nos sites de vagas ficam salvos, separados do app
@@ -14,6 +21,8 @@ const PARTICAO = 'persist:navegador'
 const ehHttp = (url: string): boolean => /^https?:\/\//i.test(url)
 
 const LIMITE_SELECAO = 20_000
+// Espera antes de tentar a foto da página de novo, quando a primeira falha
+const ESPERA_NOVA_FOTO = 100
 
 class Navegador {
   private view: WebContentsView | null = null
@@ -106,9 +115,26 @@ class Navegador {
   async congelar(): Promise<string | null> {
     if (!this.view || !this.visivel) return null
     const geracao = ++this.geracao
-    const foto = await this.view.webContents.capturePage()
-    if (geracao !== this.geracao) return null // a tela pediu para mostrar no meio do caminho
+    const foto = await this.capturar(geracao)
+    if (!foto || geracao !== this.geracao) return null // falhou, ou a tela pediu para mostrar
     return foto.toDataURL()
+  }
+
+  // O Electron às vezes não consegue tirar a foto (ex.: UnknownVizError logo depois de a
+  // página carregar). Tenta de novo uma vez; sem foto, a tela oculta a página mesmo assim.
+  private async capturar(geracao: number): Promise<NativeImage | null> {
+    try {
+      return await this.view!.webContents.capturePage()
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, ESPERA_NOVA_FOTO))
+    }
+    if (!this.view || geracao !== this.geracao) return null
+    try {
+      return await this.view.webContents.capturePage()
+    } catch (erro) {
+      console.warn('[navegador] não foi possível tirar a foto da página:', erro)
+      return null
+    }
   }
 
   ocultar(): void {

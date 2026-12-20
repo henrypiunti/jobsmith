@@ -120,7 +120,9 @@ function usePaginaNativa(
       if (deveCongelar) {
         // A foto entra primeiro e só depois a página real sai: nunca fica um quadro vazio
         navegador.congelar().then(async (imagem) => {
-          if (atual !== pedido || !imagem) return
+          if (atual !== pedido) return
+          // Sem foto, a página real sai assim mesmo: senão ela fica por cima do menu
+          if (!imagem) return navegador.ocultar()
           const img = new Image()
           img.src = imagem
           await img.decode().catch(() => {})
