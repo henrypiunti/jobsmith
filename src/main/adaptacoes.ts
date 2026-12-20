@@ -7,7 +7,7 @@
 // em PDF em exportar-pdf.ts.
 
 import { existsSync } from 'node:fs'
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, dirname, extname, join, sep } from 'node:path'
 import { app, BrowserWindow, clipboard, ipcMain, shell } from 'electron'
 import type {
@@ -21,6 +21,7 @@ import type {
 } from '../shared/adaptacoes'
 import type { Skill } from '../shared/skills'
 import type { Vaga } from '../shared/vagas'
+import { abrirPastaDoArquivo, gravarAtomico, proximoArquivoVersao } from './arquivos'
 import { banco } from './banco'
 import { ErroCancelado, ErroClaude, executarClaude } from './claude'
 import { listar as listarCurriculos, pasta as pastaCurriculos } from './curriculos'
@@ -31,8 +32,8 @@ import {
   cancelar,
   descartarErro,
   iniciarGeracao,
+  lerInstrucao,
   listarGeracoes,
-  TAMANHO_INSTRUCAO,
   TEMPO_LIMITE
 } from './geracoes'
 import { markdownParaTexto } from './markdown'
@@ -147,11 +148,7 @@ async function abrir(id: unknown): Promise<ResultadoAbrir> {
 /** Grava o texto editado no arquivo da versão (troca atômica, nunca fica pela metade) */
 async function salvar(id: unknown, texto: unknown): Promise<void> {
   if (typeof texto !== 'string') throw new Error('Texto inválido.')
-  const { file_path: arquivo } = linhaPorId(id)
-  await mkdir(dirname(arquivo), { recursive: true })
-  const temporario = `${arquivo}.tmp`
-  await writeFile(temporario, texto)
-  await rename(temporario, arquivo)
+  await gravarAtomico(linhaPorId(id).file_path, texto)
 }
 
 // ---------------------------------------------------------------------------------------
@@ -266,9 +263,7 @@ async function executarGeracao(
   const { ultima } = banco()
     .prepare('SELECT COALESCE(MAX(version), 0) AS ultima FROM resume_adaptations WHERE job_id = ?')
     .get(vaga.id) as { ultima: number }
-  let versao = ultima + 1
-  while (existsSync(join(pasta, `v${versao}.md`))) versao++
-  const arquivo = join(pasta, `v${versao}.md`)
+  const { versao, arquivo } = proximoArquivoVersao(pasta, 'v', ultima)
   await writeFile(arquivo, curriculo + '\n')
 
   const { lastInsertRowid } = banco()
@@ -301,10 +296,7 @@ function gerar(pedido: unknown): ResultadoGerar {
   if (typeof curriculoBase !== 'string' || !curriculoBase) {
     return { erro: 'Escolha o currículo base.' }
   }
-  const instrucao =
-    typeof p.instrucao === 'string' && p.instrucao.trim()
-      ? p.instrucao.trim().slice(0, TAMANHO_INSTRUCAO)
-      : undefined
+  const instrucao = lerInstrucao(p.instrucao)
 
   // Skills adicionadas à mão no perfil, a menos que a pessoa tenha desligado a opção
   const skills = p.usarSkills === false ? [] : listarManuais()
@@ -401,9 +393,7 @@ async function abrirArquivo(caminho: unknown): Promise<void> {
 }
 
 async function abrirPasta(id: unknown): Promise<void> {
-  const { file_path: arquivo } = linhaPorId(id)
-  await mkdir(dirname(arquivo), { recursive: true })
-  await shell.openPath(dirname(arquivo))
+  await abrirPastaDoArquivo(linhaPorId(id).file_path)
 }
 
 export function registrarIpcAdaptacoes(): void {

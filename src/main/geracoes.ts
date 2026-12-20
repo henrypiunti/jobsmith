@@ -10,7 +10,14 @@ import { ErroCancelado, ErroClaude } from './claude'
 
 // Ler um PDF e escrever duas páginas de Markdown leva mais que a extração de skills
 export const TEMPO_LIMITE = 8 * 60 * 1000
-export const TAMANHO_INSTRUCAO = 1000
+const TAMANHO_INSTRUCAO = 1000
+
+/** Pedido da pessoa para a geração, sem espaços nas pontas e com tamanho limitado (vazio = nenhum) */
+export function lerInstrucao(valor: unknown): string | undefined {
+  return typeof valor === 'string' && valor.trim()
+    ? valor.trim().slice(0, TAMANHO_INSTRUCAO)
+    : undefined
+}
 
 // Gerações por vaga e tipo: chave "tipo:vagaId"
 const geracoes = new Map<string, Geracao>()

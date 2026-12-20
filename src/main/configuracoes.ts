@@ -2,9 +2,10 @@
 // app (ex.: ~/.config/Jobsmith no Linux). Se o arquivo não existir ou estiver inválido,
 // valem os padrões (cada configuração ausente = comportamento automático).
 
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { app } from 'electron'
+import { gravarAtomico } from './arquivos'
 
 export interface Configuracoes {
   /** Pasta de configuração do Claude Code (a conta usada). Ausente = a do ambiente. */
@@ -36,11 +37,5 @@ export async function gravarConfiguracao<C extends keyof Configuracoes>(
   const configuracoes = await lerConfiguracoes()
   if (valor === undefined) delete configuracoes[chave]
   else configuracoes[chave] = valor
-
-  // Grava num arquivo temporário e troca, para nunca deixar o arquivo pela metade
-  const destino = caminho()
-  await mkdir(dirname(destino), { recursive: true })
-  const temporario = `${destino}.tmp`
-  await writeFile(temporario, JSON.stringify(configuracoes, null, 2))
-  await rename(temporario, destino)
+  await gravarAtomico(caminho(), JSON.stringify(configuracoes, null, 2))
 }

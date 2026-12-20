@@ -4,10 +4,9 @@
 // Documentos/Jobsmith/adaptados/<empresa-titulo>/carta-vN.md, na mesma pasta do currículo.
 // A geração usa o mesmo andamento do currículo (ver iniciarGeracao em geracoes.ts).
 
-import { existsSync } from 'node:fs'
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
-import { BrowserWindow, ipcMain, shell } from 'electron'
+import { BrowserWindow, ipcMain } from 'electron'
 import type {
   Carta,
   PedidoCarta,
@@ -17,10 +16,11 @@ import type {
 } from '../shared/adaptacoes'
 import type { Vaga } from '../shared/vagas'
 import { linhaPorId } from './adaptacoes'
+import { abrirPastaDoArquivo, gravarAtomico, proximoArquivoVersao } from './arquivos'
 import { banco } from './banco'
 import { ErroCancelado, ErroClaude, executarClaude } from './claude'
 import { escolherDestinoPdf, exportados, nomePdf } from './exportar-pdf'
-import { iniciarGeracao, TAMANHO_INSTRUCAO, TEMPO_LIMITE } from './geracoes'
+import { iniciarGeracao, lerInstrucao, TEMPO_LIMITE } from './geracoes'
 import { listarPalavras, palavrasNoPrompt } from './palavras-chave'
 import { gerarPdf, htmlDoDocumento } from './pdf'
 import { descreverVaga } from './prompt-adaptacao'
@@ -115,11 +115,7 @@ async function abrir(id: unknown): Promise<ResultadoAbrirCarta> {
 /** Grava o texto editado (troca atômica, nunca fica pela metade) */
 async function salvar(id: unknown, texto: unknown): Promise<void> {
   if (typeof texto !== 'string') throw new Error('Texto inválido.')
-  const { file_path: arquivo } = linhaCarta(id)
-  await mkdir(dirname(arquivo), { recursive: true })
-  const temporario = `${arquivo}.tmp`
-  await writeFile(temporario, texto)
-  await rename(temporario, arquivo)
+  await gravarAtomico(linhaCarta(id).file_path, texto)
 }
 
 // ---------------------------------------------------------------------------------------
@@ -225,9 +221,7 @@ async function executarCarta(
   const { ultima } = banco()
     .prepare('SELECT COALESCE(MAX(version), 0) AS ultima FROM cover_letters WHERE job_id = ?')
     .get(vaga.id) as { ultima: number }
-  let versao = ultima + 1
-  while (existsSync(join(pasta, `carta-v${versao}.md`))) versao++
-  const arquivo = join(pasta, `carta-v${versao}.md`)
+  const { versao, arquivo } = proximoArquivoVersao(pasta, 'carta-v', ultima)
   await writeFile(arquivo, texto + '\n')
 
   const { lastInsertRowid } = banco()
@@ -254,10 +248,7 @@ function gerar(pedido: unknown): ResultadoGerar {
   }
   const vaga = buscarVaga(vagaId)
   if (!vaga) return { erro: 'Vaga não encontrada.' }
-  const instrucao =
-    typeof p.instrucao === 'string' && p.instrucao.trim()
-      ? p.instrucao.trim().slice(0, TAMANHO_INSTRUCAO)
-      : undefined
+  const instrucao = lerInstrucao(p.instrucao)
 
   return iniciarGeracao(vaga, 'carta', async (sinal) => ({
     tipo: 'carta',
@@ -294,9 +285,7 @@ async function exportarPdf(win: BrowserWindow | null, id: unknown): Promise<Resu
 }
 
 async function abrirPasta(id: unknown): Promise<void> {
-  const { file_path: arquivo } = linhaCarta(id)
-  await mkdir(dirname(arquivo), { recursive: true })
-  await shell.openPath(dirname(arquivo))
+  await abrirPastaDoArquivo(linhaCarta(id).file_path)
 }
 
 export function registrarIpcCartas(): void {
