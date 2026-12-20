@@ -7,6 +7,7 @@ import { Onboarding } from '@/components/onboarding/onboarding'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
+import { chaveGeracao } from '@/hooks/use-geracoes'
 import { cn } from '@/lib/utils'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import { aoConcluirAdaptacao, aoMudarGeracoes, type TipoGeracao } from '@/services/adaptacoes'
@@ -56,7 +57,7 @@ export default function App() {
     const estados = new Map<string, string>()
     const cancelarGeracoes = aoMudarGeracoes((geracoes) => {
       for (const geracao of geracoes) {
-        const anterior = estados.get(`${geracao.tipo}:${geracao.vagaId}`)
+        const anterior = estados.get(chaveGeracao(geracao.vagaId, geracao.tipo))
         if (geracao.status === 'erro' && anterior === 'gerando' && !naRevisao(geracao.vagaId)) {
           setAviso({
             tipo: 'erro',
@@ -68,7 +69,7 @@ export default function App() {
       }
       estados.clear()
       for (const geracao of geracoes) {
-        estados.set(`${geracao.tipo}:${geracao.vagaId}`, geracao.status)
+        estados.set(chaveGeracao(geracao.vagaId, geracao.tipo), geracao.status)
       }
     })
     const cancelarConcluidas = aoConcluirAdaptacao((concluida) => {

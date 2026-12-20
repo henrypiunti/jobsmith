@@ -8,10 +8,10 @@ import { AvisoDesfazer } from '@/components/vagas/aviso-desfazer'
 import { MenuAcoesVaga } from '@/components/vagas/menu-acoes-vaga'
 import { VagaLinha } from '@/components/vagas/vaga-linha'
 import { VagaPainel } from '@/components/vagas/vaga-painel'
-import { chaveGeracao, useGeracoes } from '@/hooks/use-geracoes'
+import { useContagensPorVaga } from '@/hooks/use-contagens-por-vaga'
+import { TEMPO_DESFAZER, useDesfazer } from '@/hooks/use-desfazer'
+import { estaGerando, useGeracoes } from '@/hooks/use-geracoes'
 import { useSelecao } from '@/hooks/use-selecao'
-import { aoConcluirAdaptacao, contarAdaptacoes } from '@/services/adaptacoes'
-import { contarCartas } from '@/services/cartas'
 import { PERIODO_CADASTRO_LABEL } from '@/lib/format'
 import {
   desfazerPularVaga,
@@ -26,8 +26,6 @@ import {
 } from '@/services/vagas'
 
 const PAGE_SIZE = 20
-/** Tempo para desfazer o pulo de uma vaga */
-const TEMPO_DESFAZER = 8000
 
 interface VagasProps {
   onAbrirNavegador: () => void
@@ -42,12 +40,9 @@ export default function Vagas({ onAbrirNavegador }: VagasProps) {
   const [interesses, setInteresses] = useState<Set<string>>(new Set())
   const [salvando, setSalvando] = useState(false)
   const [pulando, setPulando] = useState(false)
-  const [ultimaPulada, setUltimaPulada] = useState<Vaga | null>(null)
+  const pulada = useDesfazer<Vaga>(TEMPO_DESFAZER)
   const [versao, setVersao] = useState(0) // incrementar recarrega a lista
-  const avisoTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  // Versões de currículo adaptado e de carta de cada vaga (o diálogo de excluir diz o que sai junto)
-  const [versoes, setVersoes] = useState<Record<string, number>>({})
-  const [cartas, setCartas] = useState<Record<string, number>>({})
+  const { versoes, cartas } = useContagensPorVaga()
   const geracoes = useGeracoes()
 
   const itens = carregando ? undefined : dados?.items
@@ -56,12 +51,6 @@ export default function Vagas({ onAbrirNavegador }: VagasProps) {
 
   useEffect(() => {
     listarInteresses().then((ids) => setInteresses(new Set(ids)))
-    const contar = () => {
-      contarAdaptacoes().then(setVersoes)
-      contarCartas().then(setCartas)
-    }
-    contar()
-    return aoConcluirAdaptacao(contar)
   }, [])
 
   useEffect(() => {
@@ -84,8 +73,6 @@ export default function Vagas({ onAbrirNavegador }: VagasProps) {
       ativo = false
     }
   }, [page, periodo, versao])
-
-  useEffect(() => () => clearTimeout(avisoTimer.current), [])
 
   const total = dados?.total ?? 0
   const totalPaginas = Math.max(1, Math.ceil(total / PAGE_SIZE))
@@ -130,20 +117,13 @@ export default function Vagas({ onAbrirNavegador }: VagasProps) {
     try {
       await pularVaga(vaga.id)
       setVersao((v) => v + 1) // a próxima vaga ocupa a posição da pulada
-      setUltimaPulada(vaga)
-      clearTimeout(avisoTimer.current)
-      avisoTimer.current = setTimeout(() => setUltimaPulada(null), TEMPO_DESFAZER)
+      pulada.mostrar(vaga)
     } finally {
       setPulando(false)
     }
   }
 
-  // Currículo ou carta em geração: a vaga não pode ser editada nem excluída até terminar
-  const ocupada =
-    selecionada !== null &&
-    (['curriculo', 'carta'] as const).some(
-      (tipo) => geracoes.get(chaveGeracao(selecionada.id, tipo))?.status === 'gerando'
-    )
+  const ocupada = selecionada !== null && estaGerando(geracoes, selecionada.id)
 
   function aoEditar(vaga: Vaga) {
     setDados((atual) =>
@@ -158,16 +138,15 @@ export default function Vagas({ onAbrirNavegador }: VagasProps) {
       next.delete(vaga.id)
       return next
     })
-    if (ultimaPulada?.id === vaga.id) setUltimaPulada(null)
+    if (pulada.item?.id === vaga.id) pulada.limpar()
     setVersao((v) => v + 1)
   }
 
   async function desfazerPulo() {
-    if (!ultimaPulada) return
-    const vaga = ultimaPulada
-    clearTimeout(avisoTimer.current)
+    if (!pulada.item) return
+    const vaga = pulada.item
     await desfazerPularVaga(vaga.id)
-    setUltimaPulada(null)
+    pulada.limpar()
     selecionar(vaga) // volta a selecionar a vaga recuperada
     setVersao((v) => v + 1)
   }
@@ -294,9 +273,9 @@ export default function Vagas({ onAbrirNavegador }: VagasProps) {
           </div>
         )}
 
-        {ultimaPulada && (
-          <AvisoDesfazer key={ultimaPulada.id} duracao={TEMPO_DESFAZER} onDesfazer={desfazerPulo}>
-            <span className="text-muted-foreground">Pulada:</span> {ultimaPulada.titulo}
+        {pulada.item && (
+          <AvisoDesfazer key={pulada.item.id} duracao={TEMPO_DESFAZER} onDesfazer={desfazerPulo}>
+            <span className="text-muted-foreground">Pulada:</span> {pulada.item.titulo}
           </AvisoDesfazer>
         )}
       </section>

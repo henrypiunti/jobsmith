@@ -8,19 +8,16 @@ import { AvisoDesfazer } from '@/components/vagas/aviso-desfazer'
 import { MenuAcoesVaga } from '@/components/vagas/menu-acoes-vaga'
 import { VagaLinha } from '@/components/vagas/vaga-linha'
 import { abrirNoSite, VagaPainel } from '@/components/vagas/vaga-painel'
-import { chaveGeracao, useGeracoes } from '@/hooks/use-geracoes'
+import { useContagensPorVaga } from '@/hooks/use-contagens-por-vaga'
+import { TEMPO_DESFAZER, useDesfazer } from '@/hooks/use-desfazer'
+import { chaveGeracao, estaGerando, useGeracoes } from '@/hooks/use-geracoes'
 import { useSelecao } from '@/hooks/use-selecao'
-import { aoConcluirAdaptacao, contarAdaptacoes } from '@/services/adaptacoes'
-import { contarCartas } from '@/services/cartas'
 import {
   listarSelecionadas,
   registrarInteresse,
   removerInteresse,
   type Vaga
 } from '@/services/vagas'
-
-/** Tempo para desfazer a remoção de uma vaga */
-const TEMPO_DESFAZER = 8000
 
 interface SelecionadasProps {
   onAbrirNavegador: () => void
@@ -39,13 +36,9 @@ export default function Selecionadas({
 }: SelecionadasProps) {
   const [vagas, setVagas] = useState<Vaga[]>()
   const [salvando, setSalvando] = useState(false)
-  const [ultimaRemovida, setUltimaRemovida] = useState<Vaga | null>(null)
-  // Quantas versões de currículo adaptado cada vaga tem
-  const [versoes, setVersoes] = useState<Record<string, number>>({})
-  // Quantas versões de carta de apresentação cada vaga tem
-  const [cartas, setCartas] = useState<Record<string, number>>({})
+  const removida = useDesfazer<Vaga>(TEMPO_DESFAZER)
+  const { versoes, cartas } = useContagensPorVaga()
   const [dialogoAberto, setDialogoAberto] = useState(false)
-  const avisoTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const { selecionada, selecionar } = useSelecao(vagas)
   const geracoes = useGeracoes()
 
@@ -55,17 +48,6 @@ export default function Selecionadas({
 
   useEffect(() => {
     recarregar()
-    const contar = () => {
-      contarAdaptacoes().then(setVersoes)
-      contarCartas().then(setCartas)
-    }
-    contar()
-    // Uma geração terminou (desta ou de outra vaga): atualiza as marcas da lista
-    const cancelar = aoConcluirAdaptacao(contar)
-    return () => {
-      clearTimeout(avisoTimer.current)
-      cancelar()
-    }
   }, [])
 
   // Começa na vaga pedida, quando ela está na lista
@@ -82,12 +64,7 @@ export default function Selecionadas({
     : undefined
   const gerando = geracao?.status === 'gerando'
   const versoesSelecionada = selecionada ? (versoes[selecionada.id] ?? 0) : 0
-  // Currículo ou carta em geração: a vaga não pode ser editada nem excluída até terminar
-  const ocupada =
-    selecionada !== null &&
-    (['curriculo', 'carta'] as const).some(
-      (tipo) => geracoes.get(chaveGeracao(selecionada.id, tipo))?.status === 'gerando'
-    )
+  const ocupada = selecionada !== null && estaGerando(geracoes, selecionada.id)
 
   /** Com currículo adaptado, abre a revisão; sem, pede a adaptação */
   function adaptar() {
@@ -104,20 +81,17 @@ export default function Selecionadas({
     try {
       await removerInteresse(vaga.id)
       setVagas((atual) => atual?.filter((item) => item.id !== vaga.id))
-      setUltimaRemovida(vaga)
-      clearTimeout(avisoTimer.current)
-      avisoTimer.current = setTimeout(() => setUltimaRemovida(null), TEMPO_DESFAZER)
+      removida.mostrar(vaga)
     } finally {
       setSalvando(false)
     }
   }
 
   async function desfazerRemocao() {
-    if (!ultimaRemovida) return
-    const vaga = ultimaRemovida
-    clearTimeout(avisoTimer.current)
+    if (!removida.item) return
+    const vaga = removida.item
     await registrarInteresse(vaga.id)
-    setUltimaRemovida(null)
+    removida.limpar()
     selecionar(vaga)
     await recarregar()
   }
@@ -177,9 +151,7 @@ export default function Selecionadas({
                     ativa={selecionada?.id === vaga.id}
                     adaptada={(versoes[vaga.id] ?? 0) > 0}
                     comCarta={(cartas[vaga.id] ?? 0) > 0}
-                    gerando={(['curriculo', 'carta'] as const).some(
-                      (tipo) => geracoes.get(chaveGeracao(vaga.id, tipo))?.status === 'gerando'
-                    )}
+                    gerando={estaGerando(geracoes, vaga.id)}
                     onClick={() => selecionar(vaga)}
                   />
                 </li>
@@ -196,13 +168,13 @@ export default function Selecionadas({
           )}
         </div>
 
-        {ultimaRemovida && (
+        {removida.item && (
           <AvisoDesfazer
-            key={ultimaRemovida.id}
+            key={removida.item.id}
             duracao={TEMPO_DESFAZER}
             onDesfazer={desfazerRemocao}
           >
-            <span className="text-muted-foreground">Removida:</span> {ultimaRemovida.titulo}
+            <span className="text-muted-foreground">Removida:</span> {removida.item.titulo}
           </AvisoDesfazer>
         )}
       </section>

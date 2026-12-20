@@ -9,6 +9,13 @@ import {
 /** Chave de uma geração no mapa de useGeracoes: uma por vaga e tipo */
 export const chaveGeracao = (vagaId: string, tipo: TipoGeracao): string => `${tipo}:${vagaId}`
 
+/** Currículo ou carta da vaga em geração: até terminar, a vaga não pode ser editada nem excluída */
+export function estaGerando(geracoes: Map<string, Geracao>, vagaId: string): boolean {
+  return (['curriculo', 'carta'] as const).some(
+    (tipo) => geracoes.get(chaveGeracao(vagaId, tipo))?.status === 'gerando'
+  )
+}
+
 /**
  * Gerações (currículo adaptado e carta) em andamento ou que falharam, sempre atualizadas, pela
  * chave de chaveGeracao(vagaId, tipo). As que terminam bem saem da lista (ver aoConcluirAdaptacao).

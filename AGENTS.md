@@ -41,7 +41,7 @@ src/renderer/   app React
   src/components/secao.tsx           seção de tela de configurações (título à esquerda)
   src/components/vagas/              lista de triagem (vaga-linha), detalhe (vaga-painel), aviso de desfazer, menu de ações (menu-acoes-vaga, com os diálogos de editar e excluir vaga)
   src/components/adaptacoes/         currículo adaptado e carta: revisões, diálogos, palavras-chave, andamento, aviso global
-  src/hooks/                         use-selecao (item selecionado), use-geracoes (adaptações em andamento)
+  src/hooks/                         use-selecao (item selecionado), use-geracoes (adaptações em andamento), use-contagens-por-vaga (versões de currículo e carta), use-desfazer (aviso de desfazer)
   src/pages/                         telas
   src/lib/utils.ts     helper cn()
   src/index.css        tema (variáveis de cor, fonte, raio)
