@@ -121,7 +121,7 @@ export function Skills() {
   return (
     <Secao
       titulo="Skills"
-      descricao="Lidas do currículo padrão pelo Claude Code ou adicionadas à mão. Filtram as vagas e entram na adaptação do currículo."
+      descricao="Lidas do currículo padrão pelo Claude Code ou adicionadas à mão. Entram na adaptação do currículo."
     >
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="outline" onClick={extrair} disabled={extraindo}>

@@ -1,4 +1,4 @@
-// Skills da pessoa, usadas para filtrar as vagas. Ficam no banco SQLite local, lido e
+// Skills da pessoa, usadas na adaptação do currículo. Ficam no banco SQLite local, lido e
 // gravado pelo processo principal (src/main/skills.ts).
 // A extração lê o currículo padrão com o Claude Code e substitui as skills extraídas antes;
 // as adicionadas à mão continuam. As funções devolvem a lista atualizada.

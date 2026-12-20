@@ -1,4 +1,4 @@
-// Skills da pessoa (tabela skills, ver banco.ts), usadas depois para filtrar as vagas.
+// Skills da pessoa (tabela skills, ver banco.ts).
 // Podem ser extraídas do currículo padrão pelo Claude Code ou adicionadas à mão.
 // Cada extração substitui as skills extraídas antes; as adicionadas à mão continuam.
 //
