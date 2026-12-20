@@ -2,7 +2,7 @@
 // carta a partir de uma versão do currículo adaptado e da vaga, usando as palavras-chave da
 // vaga de forma natural e sem inventar nada. Cada geração é uma nova versão: o texto fica em
 // Documentos/Jobsmith/adaptados/<empresa-titulo>/carta-vN.md, na mesma pasta do currículo.
-// A geração usa o mesmo andamento do currículo (ver iniciarGeracao em adaptacoes.ts).
+// A geração usa o mesmo andamento do currículo (ver iniciarGeracao em geracoes.ts).
 
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
@@ -16,20 +16,14 @@ import type {
   ResultadoGerar
 } from '../shared/adaptacoes'
 import type { Vaga } from '../shared/vagas'
-import {
-  descreverVaga,
-  escolherDestinoPdf,
-  exportados,
-  iniciarGeracao,
-  linhaPorId,
-  nomePdf,
-  TAMANHO_INSTRUCAO,
-  TEMPO_LIMITE
-} from './adaptacoes'
+import { linhaPorId } from './adaptacoes'
 import { banco } from './banco'
 import { ErroCancelado, ErroClaude, executarClaude } from './claude'
+import { escolherDestinoPdf, exportados, nomePdf } from './exportar-pdf'
+import { iniciarGeracao, TAMANHO_INSTRUCAO, TEMPO_LIMITE } from './geracoes'
 import { listarPalavras, palavrasNoPrompt } from './palavras-chave'
 import { gerarPdf, htmlDoDocumento } from './pdf'
+import { descreverVaga } from './prompt-adaptacao'
 import { buscarVaga } from './vagas'
 
 interface LinhaCarta {

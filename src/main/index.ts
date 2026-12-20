@@ -1,11 +1,12 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, ipcMain, Menu, nativeTheme, shell } from 'electron'
 import icon from '../../resources/icon.png?asset'
-import { encerrarAdaptacoes, registrarIpcAdaptacoes } from './adaptacoes'
+import { registrarIpcAdaptacoes } from './adaptacoes'
 import { registrarIpcCartas } from './cartas'
 import { encerrarClaude, registrarIpcClaude } from './claude'
 import { registrarIpcCurriculos } from './curriculos'
 import { fecharBanco } from './banco'
+import { encerrarGeracoes } from './geracoes'
 import { criarNavegador, registrarIpcNavegador } from './navegador'
 import { registrarIpcSkills } from './skills'
 import { registrarIpcVagas } from './vagas'
@@ -112,7 +113,7 @@ app.whenReady().then(() => {
 })
 
 app.on('will-quit', () => {
-  encerrarAdaptacoes()
+  encerrarGeracoes()
   encerrarClaude()
   fecharBanco()
 })
