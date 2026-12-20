@@ -344,10 +344,12 @@ export default function Vagas({ onAbrirNavegador }: VagasProps) {
           )
         }
         vazio={
-          // Com filtro ativo, o vazio fica só na lista (com "Mostrar todas")
-          periodo === 'todas' &&
-          !carregando &&
-          total === 0 && (
+          carregando || total > 0 ? false : periodo !== 'todas' ? (
+            // A lista já diz que o período está vazio e tem o botão "Mostrar todas"
+            <p className="max-w-sm text-sm text-muted-foreground">
+              Escolha outro período na lista para ver as vagas.
+            </p>
+          ) : (
             <div className="max-w-sm space-y-3 text-sm">
               <p className="font-medium">Sua bancada está vazia</p>
               <p className="text-muted-foreground">
