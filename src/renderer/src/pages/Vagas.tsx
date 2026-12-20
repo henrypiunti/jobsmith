@@ -1,18 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Ellipsis, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { AvisoDesfazer } from '@/components/vagas/aviso-desfazer'
-import { DialogoEditarVaga } from '@/components/vagas/dialogo-editar-vaga'
-import { DialogoExcluirVaga } from '@/components/vagas/dialogo-excluir-vaga'
+import { MenuAcoesVaga } from '@/components/vagas/menu-acoes-vaga'
 import { VagaLinha } from '@/components/vagas/vaga-linha'
 import { VagaPainel } from '@/components/vagas/vaga-painel'
 import { chaveGeracao, useGeracoes } from '@/hooks/use-geracoes'
@@ -55,8 +48,6 @@ export default function Vagas({ onAbrirNavegador }: VagasProps) {
   // Versões de currículo adaptado e de carta de cada vaga (o diálogo de excluir diz o que sai junto)
   const [versoes, setVersoes] = useState<Record<string, number>>({})
   const [cartas, setCartas] = useState<Record<string, number>>({})
-  const [edicaoAberta, setEdicaoAberta] = useState(false)
-  const [exclusaoAberta, setExclusaoAberta] = useState(false)
   const geracoes = useGeracoes()
 
   const itens = carregando ? undefined : dados?.items
@@ -319,28 +310,14 @@ export default function Vagas({ onAbrirNavegador }: VagasProps) {
         onPular={pular}
         menu={
           selecionada && (
-            // modal={false}: o menu abre um diálogo, que cuida do foco e do bloqueio da tela
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label="Mais ações da vaga">
-                  <Ellipsis />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem disabled={ocupada} onSelect={() => setEdicaoAberta(true)}>
-                  <Pencil />
-                  Editar vaga
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  variant="destructive"
-                  disabled={ocupada}
-                  onSelect={() => setExclusaoAberta(true)}
-                >
-                  <Trash2 />
-                  Excluir vaga
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <MenuAcoesVaga
+              vaga={selecionada}
+              ocupada={ocupada}
+              versoes={versoes[selecionada.id] ?? 0}
+              cartas={cartas[selecionada.id] ?? 0}
+              onEditada={aoEditar}
+              onExcluida={aoExcluir}
+            />
           )
         }
         vazio={
@@ -363,26 +340,6 @@ export default function Vagas({ onAbrirNavegador }: VagasProps) {
           )
         }
       />
-
-      {selecionada && (
-        <>
-          <DialogoEditarVaga
-            vaga={selecionada}
-            open={edicaoAberta}
-            onOpenChange={setEdicaoAberta}
-            adaptada={(versoes[selecionada.id] ?? 0) > 0}
-            onSalva={aoEditar}
-          />
-          <DialogoExcluirVaga
-            vaga={selecionada}
-            open={exclusaoAberta}
-            onOpenChange={setExclusaoAberta}
-            versoes={versoes[selecionada.id] ?? 0}
-            cartas={cartas[selecionada.id] ?? 0}
-            onExcluida={aoExcluir}
-          />
-        </>
-      )}
     </div>
   )
 }
