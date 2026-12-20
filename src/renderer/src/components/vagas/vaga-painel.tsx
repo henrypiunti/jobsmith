@@ -117,11 +117,14 @@ export function VagaPainel({
                 </Button>
               )}
               {acoes}
-              <Button variant="ghost" className="ml-auto" onClick={() => abrirNoSite(vaga)}>
-                <ExternalLink />
-                Ver em {vaga.site.nome}
-              </Button>
-              {menu}
+              {/* "Ver em" e o menu quebram de linha juntos: o menu nunca fica sozinho */}
+              <div className="ml-auto flex items-center gap-2">
+                <Button variant="ghost" onClick={() => abrirNoSite(vaga)}>
+                  <ExternalLink />
+                  Ver em {vaga.site.nome}
+                </Button>
+                {menu}
+              </div>
             </div>
 
             {aviso}
